@@ -6,6 +6,8 @@ import type {
   TabInfo,
   TelemetrySnapshot,
 } from '../adblock/types';
+import { NIVROK_APP_VERSION, NIVROK_GITHUB_REPO } from '../config/updaterConfig';
+import { parseSemver } from '../utils/semver';
 import { normalizeUrlForDesktopMode } from '../utils/urlResolver';
 
 export const WEBOS_SERVICE_ID = 'io.github.itripathiharsh.nivrok.service';
@@ -431,23 +433,29 @@ export function createInitialWebOSFallbackState(): BrowserState {
       popupsBlocked: 0,
       recentEvents: [],
     },
-    appUpdate: {
-      status: 'idle',
-      popupVisible: false,
-      installedVersion: '1.0.10',
-      installedVersionCode: 1000010,
-      githubRepo: 'nivrokforall/nivrok-releases',
-      latestVersion: null,
-      releaseTitle: null,
-      changelog: null,
-      downloadUrl: null,
-      assetName: null,
-      assetSizeBytes: 0,
-      downloadedBytes: 0,
-      progressPercent: 0,
-      message: null,
-      checkedAtIso: null,
-    },
+    appUpdate: (() => {
+      const parsed = parseSemver(NIVROK_APP_VERSION);
+      const versionCode = parsed
+        ? parsed.major * 1000000 + parsed.minor * 1000 + parsed.patch
+        : 1000011;
+      return {
+        status: 'idle',
+        popupVisible: false,
+        installedVersion: NIVROK_APP_VERSION,
+        installedVersionCode: versionCode,
+        githubRepo: NIVROK_GITHUB_REPO,
+        latestVersion: null,
+        releaseTitle: null,
+        changelog: null,
+        downloadUrl: null,
+        assetName: null,
+        assetSizeBytes: 0,
+        downloadedBytes: 0,
+        progressPercent: 0,
+        message: null,
+        checkedAtIso: null,
+      };
+    })(),
   };
 }
 

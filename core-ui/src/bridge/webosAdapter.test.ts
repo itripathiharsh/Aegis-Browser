@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildWebOSProxiedUrl,
   computeAutoTvScale,
+  createInitialWebOSFallbackState,
   extractYouTubeVideoId,
   isTrustedWebOSFrameOrigin,
   isWebOSRuntime,
@@ -11,6 +12,7 @@ import {
   resolveWebOSViewportMode,
   syncWebOSProxyShields,
 } from './webosAdapter';
+import { NIVROK_APP_VERSION, NIVROK_GITHUB_REPO } from '../config/updaterConfig';
 import { StandalonePreviewBridge } from './nativeBridge';
 
 describe('webosAdapter', () => {
@@ -259,5 +261,12 @@ describe('webosAdapter TV hardening', () => {
       'http://127.0.0.1:45555/shields',
       expect.objectContaining({ headers: expect.objectContaining({ 'X-Nivrok-Token': 'tok123' }) })
     );
+  });
+
+  it('derives webOS fallback appUpdate metadata from NIVROK_APP_VERSION and NIVROK_GITHUB_REPO', () => {
+    const fallback = createInitialWebOSFallbackState();
+    expect(fallback.appUpdate.installedVersion).toBe(NIVROK_APP_VERSION);
+    expect(fallback.appUpdate.githubRepo).toBe(NIVROK_GITHUB_REPO);
+    expect(fallback.appUpdate.installedVersionCode).toBeGreaterThanOrEqual(1000011);
   });
 });

@@ -232,7 +232,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
         heading: '2. Responsible Testing & Coordinated Fixes',
         paragraphs: [
           'Test only on your own TV/devices, never access or alter another user’s data, and allow reasonable time to ship an update before publishing exploit details.',
-          'What to include: Nivrok version (e.g., v1.0.10), LG TV model & webOS version, exact reproduction steps, and the affected security boundary.',
+          'What to include: Nivrok version (e.g., v1.0.11), LG TV model & webOS version, exact reproduction steps, and the affected security boundary.',
         ],
       },
       {
