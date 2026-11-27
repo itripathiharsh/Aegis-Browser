@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, isNewerVersion, pickApkAsset } from './semver';
+import { formatBytes, isNewerVersion, pickApkAsset, pickIpkAsset } from './semver';
 
 describe('semver updater utilities', () => {
   it('compares semantic tags accurately with v prefix and -debug suffix', () => {
@@ -28,5 +28,21 @@ describe('semver updater utilities', () => {
     ]);
     expect(picked?.name).toBe('Nivrok-v1.0.8.apk');
     expect(formatBytes(1_048_576)).toBe('1.00 MB');
+  });
+
+  it('prefers friendly Nivrok-v*.ipk release asset on LG webOS OTA checks', () => {
+    const picked = pickIpkAsset([
+      {
+        name: 'io.github.itripathiharsh.nivrok_1.0.10_all.ipk',
+        browser_download_url: 'https://example.com/canonical.ipk',
+        size: 968_558,
+      },
+      {
+        name: 'Nivrok-v1.0.10.ipk',
+        browser_download_url: 'https://example.com/friendly.ipk',
+        size: 968_558,
+      },
+    ]);
+    expect(picked?.name).toBe('Nivrok-v1.0.10.ipk');
   });
 });

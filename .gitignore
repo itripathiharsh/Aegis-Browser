@@ -31,3 +31,4 @@ webos-shell/dist/
 *.log
 temp/
 tmp/
+release-dist/

@@ -23,7 +23,7 @@ import {
   syncRemoteFilterMirrors,
 } from '../adblock/updater';
 import { NIVROK_APP_VERSION, NIVROK_GITHUB_REPO } from '../config/updaterConfig';
-import { isNewerVersion, pickApkAsset, type GithubReleaseAsset } from '../utils/semver';
+import { isNewerVersion, pickApkAsset, pickIpkAsset, type GithubReleaseAsset } from '../utils/semver';
 import { normalizeUrlForDesktopMode, resolveOmniboxInput } from '../utils/urlResolver';
 import {
   extractYouTubeVideoId,
@@ -1867,23 +1867,28 @@ export class StandalonePreviewBridge implements BrowserBridge {
         assets?: GithubReleaseAsset[];
       };
       const tag = json.tag_name ?? '';
-      const apk = pickApkAsset(json.assets ?? []);
+      const isWebOS =
+        typeof window !== 'undefined' &&
+        ('PalmSystem' in window || 'PalmServiceBridge' in window);
+      const asset = isWebOS
+        ? pickIpkAsset(json.assets ?? [])
+        : pickApkAsset(json.assets ?? []);
       const newer = isNewerVersion(tag, this.state.appUpdate.installedVersion);
 
       this.state = {
         ...this.state,
         appUpdate: {
           ...this.state.appUpdate,
-          status: newer && apk ? 'available' : 'up_to_date',
-          popupVisible: Boolean(newer && apk),
+          status: newer && asset ? 'available' : 'up_to_date',
+          popupVisible: Boolean(newer && asset),
           latestVersion: tag || null,
           releaseTitle: json.name || tag || null,
           changelog: json.body || null,
-          downloadUrl: apk?.browser_download_url ?? null,
-          assetName: apk?.name ?? null,
-          assetSizeBytes: apk?.size ?? 0,
+          downloadUrl: asset?.browser_download_url ?? null,
+          assetName: asset?.name ?? null,
+          assetSizeBytes: asset?.size ?? 0,
           message:
-            newer && apk
+            newer && asset
               ? `Update ${tag} available.`
               : `Running latest version (${this.state.appUpdate.installedVersion}).`,
           checkedAtIso: new Date().toISOString(),

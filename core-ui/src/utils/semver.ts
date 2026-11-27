@@ -68,6 +68,21 @@ export function pickApkAsset(assets: GithubReleaseAsset[]): GithubReleaseAsset |
   return fallback;
 }
 
+/** Pick the preferred LG webOS .ipk release asset, preferring the user-friendly Nivrok-v*.ipk name. */
+export function pickIpkAsset(assets: GithubReleaseAsset[]): GithubReleaseAsset | null {
+  let fallback: GithubReleaseAsset | null = null;
+  for (const asset of assets) {
+    if (!asset?.name?.toLowerCase().endsWith('.ipk') || !asset.browser_download_url) {
+      continue;
+    }
+    if (/^nivrok-.*\.ipk$/i.test(asset.name)) {
+      return asset;
+    }
+    if (!fallback) fallback = asset;
+  }
+  return fallback;
+}
+
 export function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;

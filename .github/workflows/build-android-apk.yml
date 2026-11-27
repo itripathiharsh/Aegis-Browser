@@ -2,41 +2,52 @@ name: Build & Release Nivrok APK + webOS IPK
 
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag override (e.g., v1.0.10). Leave blank to use the pushed tag or default.'
+        description: "Version tag override (e.g., v1.0.11 or v1.0.10-rc.1). Leave blank to use the pushed tag or default."
         required: false
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-android-apk:
-    name: Build core-ui + Nivrok APK + webOS IPK
+  build-and-release:
+    name: Build, Validate & Cross-Repo Release
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Determine version from tag or input
+      - name: Determine release version & pre-release status
         id: version
         run: |
           RAW="${{ github.event.inputs.version || github.ref_name }}"
-          VERSION="${RAW#v}"
-          if [[ -z "$VERSION" || "$VERSION" == "${{ github.ref_name }}" && "$VERSION" != v* ]]; then
-            VERSION="1.0.10"
+          FULL_VERSION="${RAW#v}"
+          if [[ -z "$FULL_VERSION" || "$FULL_VERSION" == "${{ github.ref_name }}" && "$FULL_VERSION" != v* ]]; then
+            FULL_VERSION="1.0.10"
           fi
-          CODE=$(echo "$VERSION" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          CORE_VERSION=$(echo "$FULL_VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [[ -z "$CORE_VERSION" ]]; then
+            echo "::error::Invalid SemVer version '$FULL_VERSION' (expected X.Y.Z or X.Y.Z-suffix)."
+            exit 1
+          fi
+          CODE=$(echo "$CORE_VERSION" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')
+          IS_PRE="false"
+          if [[ "$FULL_VERSION" == *-* ]]; then
+            IS_PRE="true"
+          fi
+          echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "core_version=$CORE_VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "🏷️ Version=$VERSION  Code=$CODE"
+          echo "tag=v$FULL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
+          echo "Version=$FULL_VERSION Core=$CORE_VERSION Code=$CODE PreRelease=$IS_PRE"
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
@@ -49,24 +60,29 @@ jobs:
         working-directory: core-ui
         env:
           VITE_NIVROK_GITHUB_REPO: nivrokforall/nivrok-releases
-          VITE_NIVROK_APP_VERSION: ${{ steps.version.outputs.version }}
+          VITE_NIVROK_APP_VERSION: ${{ steps.version.outputs.full_version }}
         run: |
           npm ci
           npm test
           npm run build
 
-      - name: Test webOS ad-block proxy service
-        run: node --test webos-shell/service/proxyServer.test.mjs
+      - name: Test webOS proxy and release utilities
+        run: |
+          node --test webos-shell/service/proxyServer.test.mjs
+          node --test scripts/release-utils.test.mjs
 
       - name: Sync built UI & shared filter lists into android-shell assets
         run: node scripts/sync-assets.mjs
 
       - name: Package LG webOS IPK (@webos-tools/cli)
+        env:
+          CORE_VER: ${{ steps.version.outputs.core_version }}
+          FULL_VER: ${{ steps.version.outputs.full_version }}
         run: |
           npm install -g @webos-tools/cli
           node -e '
             const fs = require("fs");
-            const ver = process.env.TAG_VER;
+            const ver = process.env.CORE_VER;
             for (const p of ["webos-shell/appinfo.json", "webos-shell/service/package.json"]) {
               const j = JSON.parse(fs.readFileSync(p, "utf8"));
               j.version = ver;
@@ -74,8 +90,9 @@ jobs:
             }
           '
           node scripts/build-webos-ipk.mjs --skip-ui-build
-        env:
-          TAG_VER: ${{ steps.version.outputs.version }}
+          if [ "$FULL_VER" != "$CORE_VER" ]; then
+            cp "webos-shell/dist/Nivrok-v${CORE_VER}.ipk" "webos-shell/dist/Nivrok-v${FULL_VER}.ipk"
+          fi
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -101,7 +118,7 @@ jobs:
           GRADLE_CMD="gradle"
           [ -x ./gradlew ] && GRADLE_CMD="./gradlew"
           $GRADLE_CMD testDebugUnitTest --no-daemon \
-            -PnivrokVersionName="${{ steps.version.outputs.version }}" \
+            -PnivrokVersionName="${{ steps.version.outputs.full_version }}" \
             -PnivrokVersionCode="${{ steps.version.outputs.code }}" \
             -PnivrokGithubRepo="nivrokforall/nivrok-releases"
 
@@ -111,17 +128,61 @@ jobs:
           GRADLE_CMD="gradle"
           [ -x ./gradlew ] && GRADLE_CMD="./gradlew"
           $GRADLE_CMD assembleDebug assembleRelease --no-daemon \
-            -PnivrokVersionName="${{ steps.version.outputs.version }}" \
+            -PnivrokVersionName="${{ steps.version.outputs.full_version }}" \
             -PnivrokVersionCode="${{ steps.version.outputs.code }}" \
             -PnivrokGithubRepo="nivrokforall/nivrok-releases"
 
       - name: Rename release APK for distribution
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          VERSION="${{ steps.version.outputs.full_version }}"
           APK=$(find android-shell/app/build/outputs/apk/release -name '*.apk' | head -1)
-          if [ -n "$APK" ]; then
-            cp "$APK" "android-shell/app/build/outputs/apk/release/Nivrok-v${VERSION}.apk"
+          if [ -z "$APK" ]; then
+            echo "::error::Release APK output not found."
+            exit 1
           fi
+          cp "$APK" "android-shell/app/build/outputs/apk/release/Nivrok-v${VERSION}.apk"
+
+      - name: Validate APK & webOS IPK integrity, signatures & manifests
+        env:
+          FULL_VER: ${{ steps.version.outputs.full_version }}
+          CORE_VER: ${{ steps.version.outputs.core_version }}
+        run: |
+          APK_PATH="android-shell/app/build/outputs/apk/release/Nivrok-v${FULL_VER}.apk"
+          IPK_CANON="webos-shell/dist/io.github.itripathiharsh.nivrok_${CORE_VER}_all.ipk"
+          IPK_FRIENDLY="webos-shell/dist/Nivrok-v${FULL_VER}.ipk"
+
+          unzip -tqq "$APK_PATH"
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          fi
+          ares-package -i "$IPK_CANON"
+          node scripts/release-utils.mjs validate \
+            --version "$FULL_VER" \
+            --core-version "$CORE_VER" \
+            --apk "$APK_PATH" \
+            --ipk-canonical "$IPK_CANON" \
+            --ipk-friendly "$IPK_FRIENDLY" \
+            --expected-pkg "io.github.itripathiharsh.nivrok"
+
+      - name: Generate SHA-256 checksums and release notes bundle
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          FULL_VER: ${{ steps.version.outputs.full_version }}
+          CORE_VER: ${{ steps.version.outputs.core_version }}
+          IS_PRE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          node scripts/release-utils.mjs prepare \
+            --tag "$TAG" \
+            --version "$FULL_VER" \
+            --core-version "$CORE_VER" \
+            --prerelease "$IS_PRE" \
+            --apk "android-shell/app/build/outputs/apk/release/Nivrok-v${FULL_VER}.apk" \
+            --ipk-canonical "webos-shell/dist/io.github.itripathiharsh.nivrok_${CORE_VER}_all.ipk" \
+            --ipk-friendly "webos-shell/dist/Nivrok-v${FULL_VER}.ipk" \
+            --release-notes "RELEASE_NOTES.md" \
+            --out-dir "release-dist" \
+            --expected-pkg "io.github.itripathiharsh.nivrok"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -144,16 +205,57 @@ jobs:
           path: webos-shell/dist/*.ipk
           if-no-files-found: error
 
-      - name: Publish GitHub Release (tag pushes only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - name: Upload Validated Release Bundle & Checksums
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: "Nivrok ${{ steps.version.outputs.tag }}"
-          body_path: RELEASE_NOTES.md
-          draft: false
-          prerelease: false
-          files: |
-            android-shell/app/build/outputs/apk/release/Nivrok-v${{ steps.version.outputs.version }}.apk
-            webos-shell/dist/io.github.itripathiharsh.nivrok_${{ steps.version.outputs.version }}_all.ipk
-            webos-shell/dist/Nivrok-v${{ steps.version.outputs.version }}.ipk
+          name: nivrok-release-bundle
+          path: release-dist/*
+          if-no-files-found: error
+
+      - name: Publish Release to Public nivrokforall/nivrok-releases (tag pushes only)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          FULL_VER: ${{ steps.version.outputs.full_version }}
+          CORE_VER: ${{ steps.version.outputs.core_version }}
+          IS_PRE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          set +x
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Missing required secret RELEASES_TOKEN (scoped to nivrokforall/nivrok-releases with Contents: Read and write)."
+            exit 1
+          fi
+          TARGET_REPO="nivrokforall/nivrok-releases"
+          PRE_FLAG=""
+          if [ "$IS_PRE" = "true" ]; then
+            PRE_FLAG="--prerelease"
+          fi
+
+          if gh release view "$TAG" --repo "$TARGET_REPO" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$TARGET_REPO" \
+              --title "Nivrok $TAG" \
+              --notes-file "release-dist/RELEASE_BODY.md" \
+              $PRE_FLAG
+            gh release upload "$TAG" --repo "$TARGET_REPO" --clobber \
+              "release-dist/Nivrok-v${FULL_VER}.ipk" \
+              "release-dist/io.github.itripathiharsh.nivrok_${CORE_VER}_all.ipk" \
+              "release-dist/Nivrok-v${FULL_VER}.apk" \
+              "release-dist/SHA256SUMS.txt"
+          else
+            gh release create "$TAG" --repo "$TARGET_REPO" \
+              --target main \
+              --title "Nivrok $TAG" \
+              --notes-file "release-dist/RELEASE_BODY.md" \
+              $PRE_FLAG \
+              "release-dist/Nivrok-v${FULL_VER}.ipk" \
+              "release-dist/io.github.itripathiharsh.nivrok_${CORE_VER}_all.ipk" \
+              "release-dist/Nivrok-v${FULL_VER}.apk" \
+              "release-dist/SHA256SUMS.txt"
+          fi
+
+          echo "Verifying public unauthenticated downloads on $TARGET_REPO for $TAG..."
+          env -u GH_TOKEN curl -fsSLI "https://github.com/${TARGET_REPO}/releases/download/${TAG}/Nivrok-v${FULL_VER}.ipk" >/dev/null
+          env -u GH_TOKEN curl -fsSLI "https://github.com/${TARGET_REPO}/releases/download/${TAG}/Nivrok-v${FULL_VER}.apk" >/dev/null
+          env -u GH_TOKEN curl -fsSLI "https://github.com/${TARGET_REPO}/releases/download/${TAG}/SHA256SUMS.txt" >/dev/null
+          echo "Published & verified public release $TAG on $TARGET_REPO"
