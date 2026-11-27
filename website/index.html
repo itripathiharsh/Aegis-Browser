@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nivrok Browser — Independent Ad-Blocking Browser for LG webOS Smart TVs</title>
+  <meta name="description" content="Nivrok Browser is an independent, local-first web browser for LG webOS Smart TVs with a bundled local proxy, 52,000+ filter rules, and popup protection." />
+  <meta name="theme-color" content="#07090c" />
+  <link rel="canonical" href="https://nivrok.pages.dev/" />
+  <meta property="og:title" content="Nivrok Browser — Independent Browser for LG webOS Smart TVs" />
+  <meta property="og:description" content="Independent Smart TV browser for LG webOS with network &amp; cosmetic ad filtering via a bundled on-TV local proxy. Developer Mode IPK available now." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nivrok.pages.dev/" />
+  <meta property="og:site_name" content="Nivrok Browser" />
+  <link rel="icon" href="assets/nivrok-logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <a href="#top" class="brand" aria-label="Nivrok Browser home">
+        <svg class="brand-mark" viewBox="0 0 1320 1320" aria-hidden="true"><path fill="#FF4F00" d="M330 82H990L1238 330V990L990 1238H330L82 990V330Z"/><path fill="#0B0D0E" d="M371 371H526L794 711V371H949V948H794L526 608V948H371Z"/></svg>
+        <span>Nivrok</span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#tv">LG TV</a>
+        <a href="#download">Download</a>
+        <a href="legal/">Legal &amp; Trust</a>
+        <button type="button" class="link-btn" data-open-contact>Contact</button>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-primary btn-sm" id="navPrimaryDownload" href="#download">Get the IPK</a>
+        <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="top">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <a href="#download" class="eyebrow reveal"><span class="dot"></span> v1.0.10 IPK beta · Independent browser for LG webOS Smart TVs <span class="eyebrow-arrow">→</span></a>
+          <h1 class="reveal">The web,<br /><span class="grad">minus the noise.</span></h1>
+          <p class="lede reveal">
+            <strong>Nivrok Browser</strong> blocks ads, trackers, pop-unders and redirect hijacks <em>on your LG TV</em> —
+            using a bundled local proxy and 52,000+ filter rules with no user accounts and no central browsing database.
+          </p>
+          <div class="hero-actions reveal">
+            <a class="btn btn-primary" href="#download">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+              Download LG webOS IPK
+            </a>
+            <a class="btn btn-ghost" href="#tv">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+              How LG TV works
+            </a>
+          </div>
+          <dl class="hero-stats reveal">
+            <div><dt>Filter rules</dt><dd><span data-count="52000">0</span>+</dd></div>
+            <div><dt>webOS IPK</dt><dd id="pkgSizeStat">946<small>KB</small></dd></div>
+            <div><dt>Supported TVs</dt><dd>webOS 5+</dd></div>
+            <div><dt>Price</dt><dd>₹0</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-stage" aria-hidden="true">
+          <canvas id="hero3d"></canvas>
+          <img class="hero-fallback" src="assets/nivrok-logo.svg" alt="" />
+          <div class="shield-hud">
+            <span class="hud-label">Shields up</span>
+            <span class="hud-count"><span id="hudCount">0</span> blocked</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker" aria-label="Things Nivrok blocks">
+        <div class="ticker-track">
+          <span>Video pre-rolls</span><span>Pop-unders</span><span>Tracking pixels</span><span>Redirect chains</span><span>Banner ads</span><span>Fingerprinting scripts</span><span>New-tab hijacks</span><span>Overlay ads</span><span>Cryptominers</span><span>Analytics beacons</span>
+          <span>Video pre-rolls</span><span>Pop-unders</span><span>Tracking pixels</span><span>Redirect chains</span><span>Banner ads</span><span>Fingerprinting scripts</span><span>New-tab hijacks</span><span>Overlay ads</span><span>Cryptominers</span><span>Analytics beacons</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="section how" id="how">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">How it works</p>
+          <h2>Filtered locally on your TV.<br />Not through remote ad-blocking servers.</h2>
+          <p class="sub">On LG webOS TVs, Nivrok runs a lightweight Node.js loopback service directly on your television. Outbound requests are checked locally against bundled filter lists before unwanted ad domains connect.</p>
+        </header>
+
+        <div class="how-grid">
+          <ol class="steps">
+            <li class="step reveal">
+              <span class="step-n">01</span>
+              <div>
+                <h3>A page requests external scripts &amp; trackers</h3>
+                <p>Modern websites trigger dozens of third-party scripts, pixels, and frame redirects. On a TV, every unnecessary request slows down rendering and video startup.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-n">02</span>
+              <div>
+                <h3>Local filter rules evaluate every call</h3>
+                <p>Bundled rules from EasyList, EasyPrivacy, and uBlock Origin check request hosts and URL patterns directly inside Nivrok on your device.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-n">03</span>
+              <div>
+                <h3>Unwanted ads &amp; popups are dropped</h3>
+                <p>Blocked ad sockets fail immediately, cosmetic rules hide leftover containers, and unauthorized new-window popups are stopped at the runtime layer.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="console reveal" role="img" aria-label="Animated log of sample requests being allowed or blocked">
+            <div class="console-bar">
+              <span class="lights"><i></i><i></i><i></i></span>
+              <span class="console-title">shields · sample filter simulation</span>
+              <span class="console-tally"><b id="logBlocked">0</b> blocked · <b id="logAllowed">0</b> allowed</span>
+            </div>
+            <div class="console-body" id="consoleBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section features" id="features">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Features</p>
+          <h2>Designed for Smart TVs.<br />Calm, fast, and transparent.</h2>
+        </header>
+
+        <div class="bento">
+          <article class="card card-xl tilt reveal">
+            <div class="card-glow"></div>
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+            </div>
+            <h3>On-device Shields filtering</h3>
+            <p>Ad, tracker, and popup rules run inside the bundled local webOS service (and natively in Android's WebView interceptor), keeping telemetry counters strictly on your screen.</p>
+            <div class="meter" aria-hidden="true">
+              <div class="meter-row"><span>Ads</span><i style="--w:86%"></i><b>86</b></div>
+              <div class="meter-row"><span>Trackers</span><i style="--w:64%"></i><b>64</b></div>
+              <div class="meter-row"><span>Pop-ups</span><i style="--w:22%"></i><b>22</b></div>
+            </div>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m9 10 6 4M15 10l-6 4" /></svg></div>
+            <h3>Popup &amp; frame-escape guard</h3>
+            <p>Sandbox isolation, target normalization, and navigation guards keep click-hijackers inside the active tab instead of hijacking the browser frame.</p>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7" /><path d="m16 15 4 4M20 15l-4 4" /></svg></div>
+            <h3>Cosmetic cleanup &amp; video full screen</h3>
+            <p>Ad containers are collapsed via injected styles, and an auto-appearing Full Screen mode hides browser chrome while watching video.</p>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M3 12c2.5-4 5.5-6 9-6s6.5 2 9 6c-2.5 4-5.5 6-9 6s-6.5-2-9-6Z" /><path d="M4 4l16 16" /></svg></div>
+            <h3>Private tabs (Incognito)</h3>
+            <p>Skips local history, recommendations, and session-tab saving while avoiding upstream cookie forwarding. <a href="privacy-policy/#incognito" style="color:var(--orange-2);text-decoration:underline;">Read scope limits →</a></p>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="7" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /><rect x="13" y="13" width="8" height="7" rx="1.5" /></svg></div>
+            <h3>Tabs, groups &amp; bookmarks</h3>
+            <p>Organize multi-tab browsing with tab groups, speed-dial shortcuts, and per-tab desktop or mobile rendering modes.</p>
+          </article>
+
+          <article class="card card-wide tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z" /><path d="M8 11h8M8 15h8M8 7h4" /></svg></div>
+            <h3>Built for 10-foot living rooms &amp; remotes</h3>
+            <p>Magic Remote pointer drag-to-scroll, spatial D-pad keyboard navigation, high-contrast focus halos, auto-scaling viewport controls, and desktop layout delivery by default.</p>
+            <div class="chips">
+              <span>D-pad focus ring</span><span>Magic Remote drag</span><span>Auto TV scale</span><span>HLS streaming fixes</span><span>Desktop YouTube</span><span>Light &amp; dark themes</span>
+            </div>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg></div>
+            <h3>Search engine choice</h3>
+            <p>Pick DuckDuckGo (TV-optimized HTML default), Brave Search, Startpage, or Google directly from the start page or settings.</p>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 4v10m0 0-4-4m4 4 4-4" /><path d="M5 18h14" /></svg></div>
+            <h3>Companion Android build</h3>
+            <p>A secondary Android APK shares the same UI tokens and filter rules while adding native WebView interception and DownloadManager support.</p>
+          </article>
+
+          <article class="card tilt reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9" /><path d="M20 4v5h-5" /><path d="M20 12a8 8 0 0 1-14 5.3L4 15" /><path d="M4 20v-5h5" /></svg></div>
+            <h3>Open release checks</h3>
+            <p>Updates are checked directly from public GitHub Releases only when requested or configured — no telemetry ping servers or hidden tracking.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LG webOS TV ============ -->
+    <section class="section tv-section" id="tv">
+      <div class="wrap">
+        <header class="section-head center reveal">
+          <p class="kicker"><span class="badge-live">Developer Mode Beta</span> Nivrok Browser for LG webOS TV</p>
+          <h2>Built first for your 55-inch screen<br />and LG Magic Remote.</h2>
+          <p class="sub">Standard TV browsers leave you fighting popups, tiny mobile layouts, and slow scripts. Nivrok pairs a Chromium 53+ compatible 10-foot interface with an on-device Node.js local proxy.</p>
+        </header>
+
+        <div class="tv-stage reveal" id="tvStage" aria-hidden="true">
+          <div class="tv" id="tv3d">
+            <div class="tv-screen">
+              <div class="tv-bar">
+                <svg class="tv-logo" viewBox="0 0 1320 1320"><path fill="#FF4F00" d="M330 82H990L1238 330V990L990 1238H330L82 990V330Z"/><path fill="#0B0D0E" d="M371 371H526L794 711V371H949V948H794L526 608V948H371Z"/></svg>
+                <span class="tv-url">Search or type a web address</span>
+                <span class="tv-shield"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /></svg><b id="tvCount">3,906</b><span class="tv-shield-word">blocked</span></span>
+              </div>
+              <div class="tv-body">
+                <div class="tv-player">
+                  <div class="tv-video"><span class="tv-play"></span></div>
+                  <div class="tv-adchip">✋ Pre-roll tracker blocked</div>
+                  <div class="tv-progress"><i></i></div>
+                </div>
+                <div class="tv-tiles" id="tvTiles">
+                  <span style="--c:#ff4f00">News</span>
+                  <span style="--c:#ef4444">Video</span>
+                  <span style="--c:#38bdf8">Sports</span>
+                  <span style="--c:#a78bfa">Music</span>
+                  <span style="--c:#22c55e">Wiki</span>
+                  <span style="--c:#f59e0b">Live</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tv-stand"><i></i></div>
+          <div class="remote">
+            <i class="r-power"></i>
+            <span class="r-dpad"><b></b></span>
+            <i class="r-btn"></i><i class="r-btn"></i><i class="r-btn"></i>
+          </div>
+        </div>
+
+        <div class="tv-points">
+          <div class="tv-point reveal"><b>Desktop pages on TV</b><span>Defaults to full desktop rendering so streaming portals and news sites fit 1920×1080 screens.</span></div>
+          <div class="tv-point reveal"><b>D-Pad &amp; pointer ready</b><span>Spatial arrow-key navigation with #FF4D00 focus rings plus smooth Magic Remote pointer dragging.</span></div>
+          <div class="tv-point reveal"><b>Idle-aware TV service</b><span>The local proxy keeps running while you browse and shuts down automatically after 10 minutes of inactivity.</span></div>
+          <div class="tv-point reveal"><b>Independent software</b><span>Not affiliated with or endorsed by LG Electronics, Google, Brave, DuckDuckGo, or Startpage.</span></div>
+        </div>
+
+        <div class="roadmap reveal">
+          <div class="rm-step done"><i></i><b>Filter Engine</b><span>52,600+ lines bundled</span></div>
+          <div class="rm-step done"><i></i><b>Local webOS Service</b><span>Bundled in IPK</span></div>
+          <div class="rm-step now"><i></i><b>webOS IPK Beta</b><span>v1.0.10 Developer Mode</span></div>
+          <div class="rm-step"><i></i><b>Store Submission</b><span>Future milestone</span></div>
+        </div>
+
+        <div class="tv-cta reveal">
+          <button type="button" class="btn btn-primary btn-lg" data-open-contact data-topic="tv">Share LG TV test feedback</button>
+          <span>Using Developer Mode on webOS 5, 6, or 22+? Tell Nivrok Team your TV model.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PHONE SHOWCASE (SECONDARY ANDROID BUILD) ============ -->
+    <section class="section showcase" id="showcase">
+      <div class="wrap showcase-inner">
+        <div class="showcase-copy">
+          <p class="kicker reveal">Companion Platform</p>
+          <h2 class="reveal">Same UI &amp; Shields<br />in a lightweight APK.</h2>
+          <p class="sub reveal">While Nivrok Browser focuses on LG webOS Smart TVs, the same design system and EasyList/EasyPrivacy rule sets also power a compact secondary Android &amp; Android TV build.</p>
+          <ul class="ticks reveal">
+            <li>Runs natively on Android 7.0+ (API 24–35)</li>
+            <li>Network-level interception via <code>shouldInterceptRequest</code></li>
+            <li>Optional DownloadManager integration &amp; Android TV Leanback UI</li>
+            <li>Shares open-source filter definitions with webOS</li>
+          </ul>
+        </div>
+
+        <div class="phone-stage" id="phoneStage" aria-hidden="true">
+          <div class="phone" id="phone">
+            <div class="phone-screen">
+              <div class="ph-status"><span>9:41</span><span class="ph-icons"><i></i><i></i><i></i></span></div>
+              <div class="ph-bar">
+                <span class="ph-url"><svg viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="9" rx="2" /><path d="M9 10V8a3 3 0 0 1 6 0v2" /></svg>nivrok://home</span>
+                <span class="ph-shield"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /></svg><b id="phCount">1,284</b></span>
+              </div>
+              <div class="ph-home">
+                <svg class="ph-logo" viewBox="0 0 1320 1320"><path fill="#FF4F00" d="M330 82H990L1238 330V990L990 1238H330L82 990V330Z"/><path fill="#0B0D0E" d="M371 371H526L794 711V371H949V948H794L526 608V948H371Z"/></svg>
+                <div class="ph-search">Search or type a web address</div>
+                <div class="ph-favs">
+                  <span><i style="background:#ff4f00"></i>News</span>
+                  <span><i style="background:#38bdf8"></i>Wiki</span>
+                  <span><i style="background:#22c55e"></i>Sports</span>
+                  <span><i style="background:#a78bfa"></i>Live</span>
+                  <span><i style="background:#f59e0b"></i>Weather</span>
+                  <span><i style="background:#ef4444"></i>Video</span>
+                  <span><i style="background:#14b8a6"></i>Speed</span>
+                  <span><i style="background:#64748b"></i>More</span>
+                </div>
+                <div class="ph-card">
+                  <div><small>Local rules</small><b>52K+</b></div>
+                  <div><small>Shields active</small><b>On</b></div>
+                </div>
+              </div>
+              <div class="ph-nav"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="phone-shadow"></div>
+          <div class="float-chip c1">✋ ads.doubleclick.net</div>
+          <div class="float-chip c2">✋ pop-under blocked</div>
+          <div class="float-chip c3 ok">✓ local filtering active</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROMISE ============ -->
+    <section class="section promise">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Clear boundaries</p>
+          <h2>What Nivrok does not do.</h2>
+        </header>
+        <div class="nevers">
+          <div class="never reveal"><b>No accounts</b><span>Open it and browse. No registration or sign-in required to use the browser.</span></div>
+          <div class="never reveal"><b>No browsing database</b><span>Nivrok Team does not run a central database storing your TV history or bookmarks.</span></div>
+          <div class="never reveal"><b>No ad-data sales</b><span>We do not sell browsing histories or build cross-site advertising profiles.</span></div>
+          <div class="never reveal"><b>No paywall</b><span>Core features and filter lists carry no subscription tier or paid "Pro" unlock.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DOWNLOAD (IPK FIRST) ============ -->
+    <section class="section download" id="download">
+      <div class="wrap">
+        <div class="download-card reveal">
+          <div class="download-copy">
+            <p class="kicker">Primary Download · LG webOS TV</p>
+            <h2>Download Nivrok IPK for LG webOS.</h2>
+            <p class="sub">Install the latest verified beta package on your LG Smart TV via LG Developer Mode. Includes the full browser UI and bundled local ad-blocking service.</p>
+            <div class="download-badges" aria-label="Supported webOS versions">
+              <span>webOS 5.x (2020)</span>
+              <span>webOS 6.x (2021)</span>
+              <span>webOS 22+ (2022–2026+)</span>
+              <span>1920×1080 UI</span>
+            </div>
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary btn-lg"
+                id="primaryIpkBtn"
+                href="https://github.com/nivrokforall/nivrok-releases/releases/download/v1.0.10/Nivrok-v1.0.10.ipk"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+                Download LG webOS IPK
+              </a>
+              <a
+                class="btn btn-ghost"
+                data-download-direct
+                href="https://github.com/nivrokforall/nivrok-releases/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Release Notes &amp; Assets
+              </a>
+            </div>
+            <p class="release-meta" id="releaseMeta">v1.0.10 · 946 KB IPK · released Nov 26, 2026 · webOS 5.x, 6.x &amp; 22+</p>
+            <div class="download-note">
+              <strong>Developer Mode installation required:</strong> Manual <code>.ipk</code> sideloading is for LG Developer Mode testing and is <em>not</em> a one-click LG Content Store install. On webOS 4.x (2018–2019), the UI loads but the ad-blocking Node service requires Node 6+ (webOS 5.x+ ships Node 8.12+).
+            </div>
+            <p class="download-secondary">
+              Secondary Android build:
+              <a
+                id="secondaryApkLink"
+                href="https://github.com/nivrokforall/nivrok-releases/releases/download/v1.0.10/Nivrok-v1.0.10.apk"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Download secondary Android APK (v1.0.10 · 1.76 MB · Android 7.0+)</a>
+            </p>
+          </div>
+          <ol class="install" id="install-guide" aria-label="Developer Mode installation steps">
+            <li><b>Turn on Developer Mode on your TV</b><span>Install and open the official <strong>Developer Mode</strong> app on your LG Smart TV, sign in, toggle <em>Dev Mode Status</em> and <em>Key Server</em> ON, and note the TV IP &amp; passphrase.</span></li>
+            <li><b>Pair your computer once</b><span>Using <code>@webos-tools/cli</code> on your PC, register the TV with <code>ares-setup-device</code> and retrieve the SSH key via <code>ares-novacom -d lgtv --getkey</code>.</span></li>
+            <li><b>Sideload the <code>.ipk</code> package</b><span>Install the downloaded <code>Nivrok-v1.0.10.ipk</code> file from terminal using <code>ares-install -d lgtv Nivrok-v1.0.10.ipk</code>, then launch via <code>ares-launch</code> or TV Home.</span></li>
+            <li><b>Review Privacy &amp; Data Notice</b><span>Because your TV connects to websites and search engines of your choice, read <a href="data-transparency/" style="color:var(--orange-2);text-decoration:underline;">Data &amp; Third-Party Services</a> to see what stays local vs goes online.</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LEGAL & TRUST CENTRE PREVIEW ============ -->
+    <section class="section trust-section" id="legal">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Legal &amp; Trust Centre</p>
+          <h2>Transparent architecture.<br />Written without legalese fog.</h2>
+          <p class="sub">Every policy below reflects Nivrok Browser's actual source code behavior — including what runs locally on your TV, which third-party services receive outbound requests, and how to report vulnerabilities.</p>
+        </header>
+
+        <div class="trust-grid">
+          <a class="trust-card reveal" href="privacy-policy/">
+            <span class="trust-card-kicker">Document 01</span>
+            <h3>Privacy Policy</h3>
+            <p>Details local browser storage keys, webOS proxy handling, Incognito scope limits, search providers, filter mirror updates, and website logs.</p>
+            <em>Read Privacy Policy →</em>
+          </a>
+          <a class="trust-card reveal" href="terms-of-use/">
+            <span class="trust-card-kicker">Document 02</span>
+            <h3>Terms of Use</h3>
+            <p>Explains general-purpose browser positioning, user responsibility for visited sites and compliance with laws, disclaimers, and mandatory rights.</p>
+            <em>Read Terms of Use →</em>
+          </a>
+          <a class="trust-card reveal" href="security/">
+            <span class="trust-card-kicker">Document 03</span>
+            <h3>Security Disclosure</h3>
+            <p>Private reporting guidelines for the website, TV browser, and bundled Node service via <code>nivrok75@gmail.com</code> (non-bounty channel).</p>
+            <em>Read Security Policy →</em>
+          </a>
+          <a class="trust-card reveal" href="data-transparency/">
+            <span class="trust-card-kicker">Document 04</span>
+            <h3>Data Transparency</h3>
+            <p>Plain-language visual flow diagram showing what stays on your television vs what is sent to external websites, search engines, and mirrors.</p>
+            <em>View Data Notice →</em>
+          </a>
+        </div>
+
+        <div class="trust-centre-bar reveal">
+          <span>Looking for all legal documents, contact routing, or independent brand disclosures in one place?</span>
+          <a href="legal/">Open the full Legal &amp; Trust Centre →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUPPORT ============ -->
+    <section class="section support" id="support">
+      <div class="wrap">
+        <header class="section-head center reveal">
+          <svg class="support-mark" viewBox="0 0 1320 1320" aria-hidden="true"><path fill="#FF4F00" d="M330 82H990L1238 330V990L990 1238H330L82 990V330Z"/><path fill="#0B0D0E" d="M371 371H526L794 711V371H949V948H794L526 608V948H371Z"/></svg>
+          <p class="kicker">Support Nivrok</p>
+          <h2>Built independently by Nivrok Team.</h2>
+          <p class="sub">Nivrok Browser is independent software maintained without investor mandates, advertising deals, or mandatory user tracking. If you spot a broken site or want to share feedback, here is how to reach us.</p>
+        </header>
+
+        <div class="support-grid">
+          <button type="button" class="support-card reveal" id="shareBtn">
+            <span class="s-icon">↗</span>
+            <b>Share Nivrok</b>
+            <span>Know someone tired of popups on their LG TV? Send them the Nivrok website or release guide.</span>
+            <em id="shareLabel">Share Nivrok →</em>
+          </button>
+          <button type="button" class="support-card reveal" data-open-contact data-topic="bug">
+            <span class="s-icon">⚑</span>
+            <b>Report what's broken</b>
+            <span>Found a site that won't load, or an ad that slipped past the filters? Help us diagnose compatibility issues.</span>
+            <em>Report an issue →</em>
+          </button>
+          <button type="button" class="support-card reveal" data-open-contact data-topic="tv">
+            <span class="s-icon">TV</span>
+            <b>LG webOS TV testing</b>
+            <span>Testing Developer Mode builds on an LG TV? Share your webOS version, playback behavior, or remote navigation notes.</span>
+            <em>Send TV feedback →</em>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT CTA ============ -->
+    <section class="section contact-cta">
+      <div class="wrap">
+        <div class="cta-band reveal">
+          <div>
+            <h2>Privacy questions, feedback, or bug reports?</h2>
+            <p>Reach Nivrok Team directly at <a href="mailto:nivrok75@gmail.com" data-mail style="text-decoration:underline;font-weight:700;">nivrok75@gmail.com</a> or open the structured contact panel.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" data-open-contact>Open contact panel</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="footer-logo" aria-label="Nivrok Browser — back to top">
+          <img src="assets/nivrok-logo.svg" alt="" width="44" height="44" />
+          <span>Nivrok Browser</span>
+        </a>
+        <p>Independent, privacy-first browser for LG webOS Smart TVs, with a bundled local proxy and companion Android build.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#tv">Nivrok for LG TV</a>
+        <a href="#download">Download IPK</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal &amp; Trust</h4>
+        <a href="legal/">Legal &amp; Trust Centre</a>
+        <a href="privacy-policy/">Privacy Policy</a>
+        <a href="terms-of-use/">Terms of Use</a>
+        <a href="security/">Security Disclosure</a>
+        <a href="data-transparency/">Data Transparency</a>
+      </div>
+      <div class="footer-col">
+        <h4>Help</h4>
+        <button type="button" class="link-btn" data-open-contact data-topic="feedback">Send feedback</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="bug">Report an issue</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="tv">LG TV testing</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="security">Security report</button>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <p class="footer-contact-name">Nivrok Team</p>
+        <a class="footer-mail" data-mail href="mailto:nivrok75@gmail.com">nivrok75@gmail.com</a>
+        <button type="button" class="link-btn copy-mail" data-copy-mail>Copy email</button>
+        <button type="button" class="link-btn" data-open-contact>Contact</button>
+      </div>
+    </div>
+    <div class="wrap footer-base">
+      <span>© <span id="year">2026</span> Nivrok Team. Independent software — not affiliated with LG, Google, Brave, DuckDuckGo, or Startpage.</span>
+      <span>Zero analytics · Zero tracking cookies · <a href="privacy-policy/#website">Website Privacy</a></span>
+    </div>
+  </footer>
+
+  <!-- ============ CONTACT PANEL ============ -->
+  <div class="contact-scrim" id="contactScrim" hidden></div>
+  <aside class="contact-panel" id="contactPanel" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
+    <div class="cp-resize" id="cpResize" role="separator" aria-orientation="vertical" aria-label="Resize contact panel. Use left and right arrow keys." tabindex="0" title="Drag to resize · double-click to reset"><span></span></div>
+    <div class="cp-scroll">
+    <div class="cp-head">
+      <div>
+        <p class="kicker">Contact Nivrok Team</p>
+        <h2 id="contactTitle">Send a message</h2>
+      </div>
+      <button type="button" class="cp-close" id="contactClose" aria-label="Close contact panel">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+
+    <form class="cp-form" id="contactForm" novalidate>
+      <fieldset class="cp-topics">
+        <legend>What's this about?</legend>
+        <label><input type="radio" name="topic" value="feedback" checked /><span>💬 Feedback</span></label>
+        <label><input type="radio" name="topic" value="bug" /><span>🐞 Bug / issue</span></label>
+        <label><input type="radio" name="topic" value="site" /><span>🌐 Site broken / ad slipped through</span></label>
+        <label><input type="radio" name="topic" value="idea" /><span>💡 Feature idea</span></label>
+        <label><input type="radio" name="topic" value="tv" /><span>📺 LG webOS TV beta</span></label>
+        <label><input type="radio" name="topic" value="security" /><span>🔒 Security disclosure</span></label>
+      </fieldset>
+
+      <div class="cp-row">
+        <label class="field">
+          <span>Your name <i>(optional)</i></span>
+          <input type="text" name="name" autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>Subject</span>
+          <input type="text" name="subject" id="cpSubject" required placeholder="Short summary" />
+        </label>
+      </div>
+
+      <label class="field" id="urlField" hidden>
+        <span>Website address</span>
+        <input type="url" name="url" placeholder="https://example.com/page" />
+      </label>
+
+      <div class="cp-row" id="deviceFields" hidden>
+        <label class="field">
+          <span>Nivrok version</span>
+          <input type="text" name="version" placeholder="e.g. v1.0.10 IPK" />
+        </label>
+        <label class="field">
+          <span>LG TV model &amp; webOS (or device)</span>
+          <input type="text" name="device" placeholder="e.g. LG C2, webOS 23" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span id="msgLabel">Your message</span>
+        <textarea name="message" id="cpMessage" rows="6" required placeholder="Tell us what you think…"></textarea>
+      </label>
+
+      <p class="cp-error" id="cpError" role="alert" hidden></p>
+
+      <div class="cp-actions">
+        <button type="submit" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></svg>
+          Send by email
+        </button>
+        <button type="button" class="btn btn-ghost" id="ghIssueBtn">Open public issue tracker</button>
+      </div>
+      <p class="cp-note">"Send by email" opens your mail app with everything filled in, addressed to <a data-mail href="mailto:nivrok75@gmail.com">nivrok75@gmail.com</a>. Nothing is stored or transmitted by a Nivrok server when drafting on this page.</p>
+    </form>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

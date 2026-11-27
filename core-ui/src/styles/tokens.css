@@ -1,0 +1,197 @@
+:root,
+[data-theme="dark"] {
+  /* Dark Browser Chrome — Crisp Hardware Obsidian */
+  --bg-canvas: #0b0c0e;
+  --bg-surface: #14161a;
+  --bg-elevated: #1a1d23;
+  --bg-hover: #1f232b;
+  --bg-input: #101216;
+
+  --border-subtle: #24272e;
+  --border-strong: #323741;
+
+  --text-primary: #f4f6f9;
+  --text-secondary: #a1a8b5;
+  --text-muted: #6f7785;
+
+  --accent: #ff4d00;
+  --accent-hover: #ff6624;
+  --accent-soft: rgba(255, 77, 0, 0.14);
+  --accent-border: rgba(255, 77, 0, 0.38);
+  --accent-ink: #ffffff;
+  --focus-ring: #ff4d00;
+
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.14);
+  --success-text: #86efac;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --danger-text: #fca5a5;
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+  --info-text: #7dd3fc;
+  --warn: #f59e0b;
+
+  --scrim-menu: rgba(0, 0, 0, 0.56);
+  --scrim-modal: rgba(0, 0, 0, 0.78);
+  --shields-hero-bg: #14161a;
+  --incognito-bar: #161321;
+  --incognito-accent: #a78bfa;
+  --incognito-soft: rgba(167, 139, 250, 0.16);
+  --hero-pattern: none;
+
+  color-scheme: dark;
+  --browser-chrome-height: 52px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.62);
+}
+
+[data-theme="light"] {
+  /* Light Browser Chrome — Clean Porcelain & Ink */
+  --bg-canvas: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-hover: #ebedf2;
+  --bg-input: #edeff3;
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+
+  --accent: #d94e18;
+  --accent-hover: #b83d0d;
+  --accent-soft: rgba(217, 78, 24, 0.1);
+  --accent-border: rgba(217, 78, 24, 0.3);
+  --accent-ink: #ffffff;
+  --focus-ring: #ff4d00;
+
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.11);
+  --success-text: #15803d;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --danger-text: #b91c1c;
+  --info: #0284c7;
+  --info-soft: rgba(2, 132, 199, 0.1);
+  --info-text: #0369a1;
+  --warn: #d97706;
+
+  --scrim-menu: rgba(15, 23, 42, 0.26);
+  --scrim-modal: rgba(15, 23, 42, 0.45);
+  --shields-hero-bg: #ffffff;
+  --incognito-bar: #2d2546;
+  --incognito-accent: #7c3aed;
+  --incognito-soft: rgba(124, 58, 237, 0.12);
+  --hero-pattern: none;
+
+  color-scheme: light;
+
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.07);
+  --shadow-lg: 0 16px 38px rgba(15, 23, 42, 0.14);
+}
+
+:root {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.375rem, 1.2rem + 0.9vw, 1.75rem);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --dur-fast: 110ms;
+  --dur-base: 190ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --target-min: 44px;
+  --z-bar: 100;
+  --z-dropdown: 160;
+  --z-menu: 220;
+  --z-modal: 300;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg-canvas);
+}
+
+body {
+  min-height: 100dvh;
+  font: 400 var(--text-base) / 1.5 var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+:focus-visible,
+[data-dpad-focused="true"] {
+  outline: 2.5px solid #ff4d00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255, 77, 0, 0.22);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

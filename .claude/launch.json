@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "website",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5178", "--directory", "website"],
+      "port": 5178
+    },
+    {
+      "name": "core-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "core-ui", "run", "dev", "--", "--port", "5180", "--strictPort"],
+      "port": 5180
+    },
+    {
+      "name": "webos-app",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5179", "--directory", "webos-shell/build/app"],
+      "port": 5179
+    }
+  ]
+}

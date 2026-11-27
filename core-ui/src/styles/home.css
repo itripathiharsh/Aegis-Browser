@@ -1,0 +1,562 @@
+/* === Start page (new tab) ===
+   Spacing uses margins, not flex `gap`: flex gap needs Chromium 84 and LG webOS 5/6 run 68/79. */
+.main-stage {
+  flex: 1 1 auto;
+  padding: 0 16px 24px;
+  background: var(--bg-canvas);
+}
+.main-stage[data-incognito="true"] {
+  background: #110e1a;
+  color: #f5f3ff;
+}
+
+.hp {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 7vh 0 8px;
+}
+.hp > * + * {
+  margin-top: 26px;
+}
+
+.hp-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hp-word {
+  margin-left: 12px;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* Search */
+.hp-search-wrap {
+  position: relative;
+}
+.hp-search {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.hp-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.hp-engine,
+.hp-x,
+.hp-go,
+.hp-chip,
+.hp-link,
+.hp-tile,
+.hp-pill,
+.hp-tool,
+.hp-btn,
+.hp-menu button {
+  font: inherit;
+  cursor: pointer;
+}
+.hp-engine {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 10px 0 5px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.hp-engine:hover {
+  background: var(--bg-hover);
+}
+.hp-badge {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+}
+.hp-engine svg {
+  margin-left: 4px;
+}
+.hp-sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  margin: 0 10px 0 4px;
+  background: var(--border-subtle);
+}
+.hp-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.hp-input::placeholder {
+  color: var(--text-muted);
+}
+.hp-x,
+.hp-go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+}
+.hp-x {
+  width: 38px;
+  height: 38px;
+  background: none;
+  color: var(--text-muted);
+}
+.hp-go {
+  width: 44px;
+  height: 44px;
+  margin-left: 4px;
+  background: var(--accent);
+  color: #fff;
+}
+.hp-go:hover {
+  background: var(--accent-hover, var(--accent));
+}
+.hp-menu,
+.hp-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-dropdown, 40);
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+.hp-menu {
+  right: auto;
+  min-width: 230px;
+}
+.hp-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+.hp-menu button:hover,
+.hp-menu button[aria-checked="true"] {
+  background: var(--bg-hover);
+}
+.hp-menu-note {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75em;
+}
+
+/* Status chips */
+.hp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+}
+.hp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  margin: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.hp-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.hp-chip svg {
+  margin-right: 7px;
+}
+.hp-chip b {
+  margin-right: 4px;
+  color: var(--accent);
+}
+
+/* Sections */
+.hp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.hp-head h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.hp-link {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Shortcut tiles */
+.hp-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -4px;
+}
+.hp-cell {
+  position: relative;
+  width: 25%;
+  padding: 4px;
+}
+.hp-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 14px 4px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--text-primary);
+  transition: background 0.15s, transform 0.15s;
+}
+.hp-tile:hover {
+  background: var(--bg-hover);
+}
+.hp-ico {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.hp-name {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-add .hp-ico {
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+.hp-del {
+  position: absolute;
+  top: 2px;
+  right: 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--danger, #ef4444);
+  color: #fff;
+  cursor: pointer;
+}
+.hp-addform {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -4px 10px;
+}
+.hp-addform input {
+  flex: 1 1 200px;
+  height: 44px;
+  margin: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+}
+.hp-addform div {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+.hp-btn {
+  height: 40px;
+  margin: 4px;
+  padding: 0 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.hp-btn[data-primary] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Frequently visited */
+.hp-recent {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -4px;
+}
+.hp-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 42px;
+  margin: 4px;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+.hp-pill:hover {
+  border-color: var(--border-strong);
+}
+.hp-pill .hp-ico {
+  width: 30px;
+  height: 30px;
+  margin-right: 9px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+.hp-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-pill[data-editing] {
+  border-color: var(--danger, #ef4444);
+}
+
+/* Tools + footer */
+.hp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+.hp-tool {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.hp-tool:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.hp-tool svg {
+  margin-right: 8px;
+}
+.hp-foot {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.hp-foot a {
+  color: var(--text-secondary);
+}
+
+/* Incognito */
+.hp-incog {
+  text-align: center;
+}
+.hp-incog-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(167, 139, 250, 0.16);
+  color: #a78bfa;
+}
+.hp-incog h1 {
+  margin: 14px 0 6px;
+  font-size: 1.6rem;
+}
+.hp-incog p {
+  max-width: 30rem;
+  margin: 0 auto;
+  color: #c4b5fd;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Focus: remote / keyboard */
+.hp-tile:focus-visible,
+.hp-tile[data-dpad-focused="true"] {
+  background: var(--bg-hover);
+  transform: scale(1.06);
+}
+
+@media (min-width: 720px) {
+  .hp-cell {
+    width: 14.2857%;
+  }
+}
+@media (max-width: 380px) {
+  .hp-engine-name {
+    display: none;
+  }
+  .hp-ico {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+/* LG webOS: 10-foot layout that uses the whole 1920x1080 TV screen (not a phone-width column) */
+[data-platform="webos"] .main-stage {
+  padding: 0;
+}
+[data-platform="webos"] .hp {
+  max-width: none;
+  padding: 6vh 3.5vw 32px;
+}
+[data-platform="webos"] .hp-search-wrap {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+[data-platform="webos"] .hp-grid {
+  margin: 0 -10px;
+}
+[data-platform="webos"] .hp-cell {
+  padding: 10px;
+}
+[data-platform="webos"] .hp-tile {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+[data-platform="webos"] .hp-tile:hover,
+[data-platform="webos"] .hp-tile:focus-visible,
+[data-platform="webos"] .hp-tile[data-dpad-focused="true"] {
+  background: var(--bg-hover);
+}
+[data-platform="webos"] .hp > * + * {
+  margin-top: 40px;
+}
+[data-platform="webos"] .hp-word {
+  margin-left: 18px;
+  font-size: 3rem;
+}
+[data-platform="webos"] .hp-search {
+  height: 80px;
+  padding: 0 11px;
+}
+[data-platform="webos"] .hp-engine {
+  height: 60px;
+  font-size: 1.15rem;
+}
+[data-platform="webos"] .hp-badge {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+[data-platform="webos"] .hp-input {
+  font-size: 1.6rem;
+}
+[data-platform="webos"] .hp-go {
+  width: 60px;
+  height: 60px;
+}
+[data-platform="webos"] .hp-chip {
+  height: 50px;
+  margin: 6px;
+  padding: 0 22px;
+  font-size: 1.15rem;
+}
+[data-platform="webos"] .hp-head h2 {
+  font-size: 1.05rem;
+}
+[data-platform="webos"] .hp-link {
+  font-size: 1.1rem;
+}
+[data-platform="webos"] .hp-tile {
+  padding: 36px 8px 28px;
+  border-radius: 28px;
+}
+[data-platform="webos"] .hp-ico {
+  width: 104px;
+  height: 104px;
+  border-radius: 30px;
+  font-size: 2.6rem;
+}
+[data-platform="webos"] .hp-name {
+  margin-top: 18px;
+  font-size: 1.3rem;
+}
+[data-platform="webos"] .hp-pill {
+  height: 56px;
+  font-size: 1.15rem;
+}
+[data-platform="webos"] .hp-pill .hp-ico {
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
+}
+[data-platform="webos"] .hp-tool {
+  height: 56px;
+  padding: 0 24px;
+  font-size: 1.2rem;
+}
+[data-platform="webos"] .hp-foot {
+  font-size: 1rem;
+}

@@ -1,0 +1,19 @@
+{
+  "id": "io.github.itripathiharsh.nivrok",
+  "version": "1.0.10",
+  "vendor": "Nivrok Open Source",
+  "type": "web",
+  "main": "index.html",
+  "title": "Nivrok",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#090C10",
+  "resolution": "1920x1080",
+  "supportsAudioGuidance": true,
+  "disableBackHistoryAPI": true,
+  "requiredACG": [],
+  "requiredPermissions": [
+    "time.query",
+    "network.operation"
+  ]
+}

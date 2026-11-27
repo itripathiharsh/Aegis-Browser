@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Security Disclosure Policy — Nivrok Browser</title>
+  <meta name="description" content="Responsible vulnerability reporting guidelines, technical scope, good-faith research rules, and non-bounty disclosure terms for Nivrok Browser." />
+  <meta name="theme-color" content="#07090c" />
+  <link rel="canonical" href="https://nivrok.pages.dev/security/" />
+  <meta property="og:title" content="Security Disclosure Policy — Nivrok Browser" />
+  <meta property="og:description" content="How to responsibly report security issues affecting Nivrok Browser, the webOS loopback proxy, companion builds, and this website." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://nivrok.pages.dev/security/" />
+  <meta property="og:site_name" content="Nivrok Browser" />
+  <link rel="icon" href="../assets/nivrok-logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav scrolled" id="nav">
+    <div class="wrap nav-inner">
+      <a href="../" class="brand" aria-label="Nivrok Browser home">
+        <svg class="brand-mark" viewBox="0 0 1320 1320" aria-hidden="true"><path fill="#FF4F00" d="M330 82H990L1238 330V990L990 1238H330L82 990V330Z"/><path fill="#0B0D0E" d="M371 371H526L794 711V371H949V948H794L526 608V948H371Z"/></svg>
+        <span>Nivrok</span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Primary">
+        <a href="../#how">How it works</a>
+        <a href="../#features">Features</a>
+        <a href="../#tv">LG TV</a>
+        <a href="../#download">Download</a>
+        <a href="../legal/" aria-current="page">Legal &amp; Trust</a>
+        <button type="button" class="link-btn" data-open-contact>Contact</button>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-primary btn-sm" href="../#download">Get the IPK</a>
+        <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="wrap">
+        <nav class="legal-crumb" aria-label="Breadcrumb">
+          <a href="../">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="../legal/">Legal &amp; Trust</a>
+          <span aria-hidden="true">/</span>
+          <span>Security Disclosure Policy</span>
+        </nav>
+        <h1>Security Disclosure Policy</h1>
+        <p class="legal-lead">How to report vulnerabilities privately to <strong>Nivrok Team</strong>, what components are in scope, and what rules govern good-faith security testing.</p>
+        <div class="legal-meta">
+          <span>Effective Date: <b>November 27, 2026</b></span>
+          <span>Maintainer: <b>Nivrok Team</b></span>
+          <span>Security Contact: <b><a href="mailto:nivrok75@gmail.com" data-mail style="color:var(--orange-2)">nivrok75@gmail.com</a></b></span>
+        </div>
+        <nav class="legal-tabs" aria-label="Legal documents">
+          <a class="legal-tab" href="../legal/">Overview</a>
+          <a class="legal-tab" href="../privacy-policy/">Privacy Policy</a>
+          <a class="legal-tab" href="../terms-of-use/">Terms of Use</a>
+          <a class="legal-tab" href="../security/" aria-current="page">Security Disclosure</a>
+          <a class="legal-tab" href="../data-transparency/">Data Transparency</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="legal-shell">
+      <div class="wrap">
+        <details class="toc-mobile">
+          <summary>Jump to Security section</summary>
+          <ul>
+            <li><a href="#why">1. Why Reporting Matters</a></li>
+            <li><a href="#scope">2. In-Scope &amp; Out-of-Scope Components</a></li>
+            <li><a href="#report">3. How to Report Privately</a></li>
+            <li><a href="#details">4. What to Include in Your Report</a></li>
+            <li><a href="#rules">5. Responsible Testing Guidelines</a></li>
+            <li><a href="#handling">6. Coordinated Review &amp; Fixes</a></li>
+            <li><a href="#no-bounty">7. Voluntary Channel (No Bug Bounty)</a></li>
+            <li><a href="#contact">8. Security Contact</a></li>
+          </ul>
+        </details>
+
+        <div class="legal-layout">
+          <aside class="legal-toc" aria-label="On this page">
+            <p class="legal-toc-title">On this page</p>
+            <ul>
+              <li><a href="#why">1. Why Reporting Matters</a></li>
+              <li><a href="#scope">2. Scope &amp; Exclusions</a></li>
+              <li><a href="#report">3. How to Report Privately</a></li>
+              <li><a href="#details">4. What to Include</a></li>
+              <li><a href="#rules">5. Good-Faith Testing Rules</a></li>
+              <li><a href="#handling">6. Coordinated Review &amp; Fixes</a></li>
+              <li><a href="#no-bounty">7. No Bug Bounty Programme</a></li>
+              <li><a href="#contact">8. Security Contact</a></li>
+            </ul>
+          </aside>
+
+          <article class="legal-prose">
+            <div class="legal-callout legal-callout-accent">
+              <span class="legal-callout-title">Private Reporting Only</span>
+              <p>Please report potential security flaws privately to <a href="mailto:nivrok75@gmail.com" data-mail>nivrok75@gmail.com</a> or via our <button type="button" class="link-btn" data-open-contact data-topic="security" style="color:var(--orange-2);text-decoration:underline;font-weight:600;">Security disclosure form</button>. <strong>Do not file unpatched vulnerabilities on public issue trackers</strong> so LG webOS and Android users can receive fixes before details become public.</p>
+            </div>
+
+            <section id="why">
+              <h2>1. Why Security Reporting Matters</h2>
+              <p>Nivrok Browser runs on Smart TVs inside users' local home networks and interacts directly with untrusted public websites, video streams, and local loopback services. Independent, good-faith security research helps us identify boundary mistakes early — particularly around local proxy isolation, input sanitization, bridge permissions, and script execution — so updates can ship safely.</p>
+              <p>Nivrok Browser is maintained independently by <strong>Nivrok Team</strong> and is not affiliated with LG Electronics, Google, Brave, DuckDuckGo, or Startpage.</p>
+            </section>
+
+            <section id="scope">
+              <h2>2. In-Scope &amp; Out-of-Scope Components</h2>
+              <h3>In Scope</h3>
+              <ul>
+                <li><strong>Nivrok Browser for LG webOS (<code>.ipk</code>):</strong> Web application shell, UI rendering layer, bridge communication, and URL/input handling packaged by Nivrok Team.</li>
+                <li><strong>Bundled webOS Local Proxy Service:</strong> The local Node proxy (<code>127.0.0.1</code> loopback listener, per-session <code>X-Nivrok-Token</code> validation, frame-origin verification, cookie/header isolation, and request rewriting).</li>
+                <li><strong>Companion Android Builds (<code>.apk</code>):</strong> WebView/navigation controls, JavaScript bridge rules, and ad-blocking request interception where published in official Nivrok releases.</li>
+                <li><strong>Nivrok Browser Website:</strong> Static pages, client-side scripts, and release verification instructions hosted on this site.</li>
+              </ul>
+
+              <h3>Out of Scope</h3>
+              <ul>
+                <li><strong>LG webOS Firmware &amp; Hardware:</strong> Underlying LG Smart TV operating system binaries, DRM pipelines, or LG Developer Mode tooling maintained by LG Electronics.</li>
+                <li><strong>Third-Party Websites &amp; Search Engines:</strong> External sites, media hosts, CDNs, or search providers (Google, Brave Search, DuckDuckGo, Startpage) accessed through the browser.</li>
+                <li><strong>External Filter Lists &amp; Hosted Releases:</strong> Upstream blocklist sources (EasyList, Peter Lowe), jsDelivr, Cloudflare CDNJS infrastructure, or GitHub platform infrastructure itself.</li>
+                <li><strong>Denial-of-Service or Physical Attacks:</strong> Volumetric flooding, automated scraping, social engineering, or attacks requiring physical access to another person's television.</li>
+              </ul>
+            </section>
+
+            <section id="report">
+              <h2>3. How to Report a Vulnerability Privately</h2>
+              <p>Send vulnerability reports directly to <a href="mailto:nivrok75@gmail.com" data-mail>nivrok75@gmail.com</a> with a clear subject line such as <code>[Security] Short description of issue</code>. You can also open the <button type="button" class="link-btn" data-open-contact data-topic="security" style="color:var(--orange-2);text-decoration:underline;font-weight:600;">Security disclosure drawer</button> on this site — selecting the security topic composes a private email draft to <code>nivrok75@gmail.com</code> and automatically hides the public issue tracker button.</p>
+              <p>Please encrypt or omit any real personal credentials or unrelated private cookies from screenshots and proof-of-concept payloads. At present, Nivrok Team handles encrypted-in-transit TLS email directly via <code>nivrok75@gmail.com</code> without a separate PGP key server.</p>
+            </section>
+
+            <section id="details">
+              <h2>4. What to Include in Your Report</h2>
+              <p>Actionable reports allow us to reproduce and patch flaws quickly. When writing to us, please include:</p>
+              <ul>
+                <li><strong>Target &amp; Version:</strong> Exact build tag (for example, <code>v1.0.10 IPK</code> or <code>v1.0.10 APK</code>) or specific website path.</li>
+                <li><strong>Environment Details:</strong> Device type, LG webOS version or Android OS version, and whether Developer Mode was enabled.</li>
+                <li><strong>Step-by-Step Reproduction:</strong> Clear instructions, minimal proof-of-concept HTML/URL/script, or packet/request trace needed to observe the issue.</li>
+                <li><strong>Security Impact:</strong> Which boundary is weakened (for example, unauthorized loopback proxy control, cross-origin leakage, arbitrary local file exposure, or XSS in browser UI chrome).</li>
+                <li><strong>Attribution Preference:</strong> Whether you prefer public credit under a chosen handle once patched or wish to remain anonymous.</li>
+              </ul>
+            </section>
+
+            <section id="rules">
+              <h2>5. Good-Faith Research &amp; Responsible Testing Guidelines</h2>
+              <p>We ask all researchers to follow clear ethical boundaries during testing:</p>
+              <ul>
+                <li>Test exclusively against your own LG TV, Android device, or isolated local test environment.</li>
+                <li><strong>Do not access, view, alter, or exfiltrate</strong> data belonging to other users or third-party systems.</li>
+                <li><strong>Do not disrupt availability</strong> of this website, third-party websites, DNS resolvers, or external release/CDN services.</li>
+                <li><strong>Give reasonable remediation time</strong> before publishing exploit details, write-ups, or proof-of-concept code.</li>
+                <li>Never use discovered bugs for extortion, coercion, or unauthorized monetization.</li>
+              </ul>
+            </section>
+
+            <section id="handling">
+              <h2>6. Coordinated Review, Fixes &amp; Expectations</h2>
+              <p>Because Nivrok Browser is built and maintained by a small independent team without full-time dedicated security staff:</p>
+              <ul>
+                <li>We read security emails on a best-effort basis and prioritize issues affecting local proxy boundaries, bridge privileges, and browser chrome safety.</li>
+                <li><strong>No Fixed SLA:</strong> We do not guarantee fixed acknowledgement, triage, or patch timelines, though severe issues receive priority attention in upcoming releases.</li>
+                <li>Once a fix is shipped in a released <code>.ipk</code> or <code>.apk</code> package, we may summarize the fix in release notes and acknowledge the reporter if desired.</li>
+                <li>This policy does not waive applicable legal protections for either party, nor does it authorize testing against systems or networks you do not own or control.</li>
+              </ul>
+            </section>
+
+            <section id="no-bounty">
+              <h2>7. Voluntary Disclosure Channel — Not a Bug Bounty Programme</h2>
+              <div class="legal-callout">
+                <span class="legal-callout-title">Important Clarification</span>
+                <p><strong>Nivrok Browser does not operate a bug bounty programme.</strong> Because Nivrok is free, independent, non-commercial software, we do not offer cash bounties, hardware rewards, gift vouchers, or financial compensation for vulnerability submissions.</p>
+                <p>Submissions are entirely voluntary. If you submit a valid vulnerability report, our commitment is to take the report seriously, work toward a fix when feasible, and credit you with your consent.</p>
+              </div>
+            </section>
+
+            <section id="contact">
+              <h2>8. Security Contact</h2>
+              <ul>
+                <li><strong>Maintainer:</strong> Nivrok Team</li>
+                <li><strong>Private Security Email:</strong> <a href="mailto:nivrok75@gmail.com" data-mail>nivrok75@gmail.com</a></li>
+                <li><strong>Related Policies:</strong> <a href="../privacy-policy/">Privacy Policy</a> · <a href="../terms-of-use/">Terms of Use</a> · <a href="../data-transparency/">Data Transparency</a></li>
+              </ul>
+            </section>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="../" class="footer-logo" aria-label="Nivrok Browser — home">
+          <img src="../assets/nivrok-logo.svg" alt="" width="44" height="44" />
+          <span>Nivrok Browser</span>
+        </a>
+        <p>Independent, privacy-first browser for LG webOS Smart TVs, with a bundled local proxy and companion Android build.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="../#how">How it works</a>
+        <a href="../#features">Features</a>
+        <a href="../#tv">Nivrok for LG TV</a>
+        <a href="../#download">Download IPK</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal &amp; Trust</h4>
+        <a href="../legal/">Legal &amp; Trust Centre</a>
+        <a href="../privacy-policy/">Privacy Policy</a>
+        <a href="../terms-of-use/">Terms of Use</a>
+        <a href="../security/" aria-current="page">Security Disclosure</a>
+        <a href="../data-transparency/">Data Transparency</a>
+      </div>
+      <div class="footer-col">
+        <h4>Help</h4>
+        <button type="button" class="link-btn" data-open-contact data-topic="feedback">Send feedback</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="bug">Report an issue</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="tv">LG TV testing</button>
+        <button type="button" class="link-btn" data-open-contact data-topic="security">Security report</button>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <p class="footer-contact-name">Nivrok Team</p>
+        <a class="footer-mail" data-mail href="mailto:nivrok75@gmail.com">nivrok75@gmail.com</a>
+        <button type="button" class="link-btn copy-mail" data-copy-mail>Copy email</button>
+        <button type="button" class="link-btn" data-open-contact>Contact</button>
+      </div>
+    </div>
+    <div class="wrap footer-base">
+      <span>© <span id="year">2026</span> Nivrok Team. Independent software — not affiliated with LG, Google, Brave, DuckDuckGo, or Startpage.</span>
+      <span>Zero analytics · Zero tracking cookies · <a href="../privacy-policy/#website">Website Privacy</a></span>
+    </div>
+  </footer>
+
+  <div class="contact-scrim" id="contactScrim" hidden></div>
+  <aside class="contact-panel" id="contactPanel" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
+    <div class="cp-resize" id="cpResize" role="separator" aria-orientation="vertical" aria-label="Resize contact panel. Use left and right arrow keys." tabindex="0" title="Drag to resize · double-click to reset"><span></span></div>
+    <div class="cp-scroll">
+    <div class="cp-head">
+      <div>
+        <p class="kicker">Contact Nivrok Team</p>
+        <h2 id="contactTitle">Send a message</h2>
+      </div>
+      <button type="button" class="cp-close" id="contactClose" aria-label="Close contact panel">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    <form class="cp-form" id="contactForm" novalidate>
+      <fieldset class="cp-topics">
+        <legend>What's this about?</legend>
+        <label><input type="radio" name="topic" value="feedback" /><span>💬 Feedback</span></label>
+        <label><input type="radio" name="topic" value="bug" /><span>🐞 Bug / issue</span></label>
+        <label><input type="radio" name="topic" value="site" /><span>🌐 Site broken / ad slipped through</span></label>
+        <label><input type="radio" name="topic" value="idea" /><span>💡 Feature idea</span></label>
+        <label><input type="radio" name="topic" value="tv" /><span>📺 LG webOS TV beta</span></label>
+        <label><input type="radio" name="topic" value="security" checked /><span>🔒 Security disclosure</span></label>
+      </fieldset>
+      <div class="cp-row">
+        <label class="field">
+          <span>Your name <i>(optional)</i></span>
+          <input type="text" name="name" autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>Subject</span>
+          <input type="text" name="subject" id="cpSubject" required placeholder="Short summary" />
+        </label>
+      </div>
+      <label class="field" id="urlField" hidden>
+        <span>Website address</span>
+        <input type="url" name="url" placeholder="https://example.com/page" />
+      </label>
+      <div class="cp-row" id="deviceFields" hidden>
+        <label class="field">
+          <span>Nivrok version</span>
+          <input type="text" name="version" placeholder="e.g. v1.0.10 IPK" />
+        </label>
+        <label class="field">
+          <span>LG TV model &amp; webOS (or device)</span>
+          <input type="text" name="device" placeholder="e.g. LG C2, webOS 23" />
+        </label>
+      </div>
+      <label class="field">
+        <span id="msgLabel">Vulnerability details, steps to reproduce &amp; impact (no sensitive credentials)</span>
+        <textarea name="message" id="cpMessage" rows="6" required placeholder="Describe the issue clearly with version and reproduction steps…"></textarea>
+      </label>
+      <p class="cp-error" id="cpError" role="alert" hidden></p>
+      <div class="cp-actions">
+        <button type="submit" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></svg>
+          Send by email
+        </button>
+        <button type="button" class="btn btn-ghost" id="ghIssueBtn" hidden>Open public issue tracker</button>
+      </div>
+      <p class="cp-note">"Send by email" opens your mail app with everything filled in, addressed to <a data-mail href="mailto:nivrok75@gmail.com">nivrok75@gmail.com</a>. Nothing is stored or transmitted by a Nivrok server when drafting on this page.</p>
+    </form>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/legal.js" defer></script>
+</body>
+</html>
