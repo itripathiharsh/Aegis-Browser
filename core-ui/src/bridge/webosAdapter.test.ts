@@ -13,6 +13,7 @@ import {
   syncWebOSProxyShields,
 } from './webosAdapter';
 import { NIVROK_APP_VERSION, NIVROK_GITHUB_REPO } from '../config/updaterConfig';
+import { parseSemver } from '../utils/semver';
 import { StandalonePreviewBridge } from './nativeBridge';
 
 describe('webosAdapter', () => {
@@ -265,8 +266,11 @@ describe('webosAdapter TV hardening', () => {
 
   it('derives webOS fallback appUpdate metadata from NIVROK_APP_VERSION and NIVROK_GITHUB_REPO', () => {
     const fallback = createInitialWebOSFallbackState();
+    const parsed = parseSemver(NIVROK_APP_VERSION);
+    expect(parsed).not.toBeNull();
+    const expectedCode = parsed!.major * 1000000 + parsed!.minor * 1000 + parsed!.patch;
     expect(fallback.appUpdate.installedVersion).toBe(NIVROK_APP_VERSION);
     expect(fallback.appUpdate.githubRepo).toBe(NIVROK_GITHUB_REPO);
-    expect(fallback.appUpdate.installedVersionCode).toBeGreaterThanOrEqual(1000011);
+    expect(fallback.appUpdate.installedVersionCode).toBe(expectedCode);
   });
 });
