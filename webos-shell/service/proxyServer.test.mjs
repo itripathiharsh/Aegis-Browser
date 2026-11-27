@@ -285,3 +285,65 @@ test('proxy accepts large Cookie headers instead of answering 431', async () => 
     await proxy.stop();
   }
 });
+
+test('proxy blocks private RFC1918 LAN targets, protects /stats recentEvents without token, gates DNS fallback, and clears proxy data/cookies', async () => {
+  const proxy = createFilterProxyServer();
+  const info = await proxy.start();
+  try {
+    // 1. SSRF / LAN targets must be rejected
+    for (const lanTarget of [
+      'http://192.168.1.1/admin',
+      'http://10.0.0.1/',
+      'http://172.16.0.5/',
+      'http://169.254.169.254/latest/meta-data/',
+    ]) {
+      const lanRes = await fetch(`${info.baseUrl}/_nivrok/res?url=${encodeURIComponent(lanTarget)}`);
+      assert.equal(lanRes.status, 400, `Expected LAN target ${lanTarget} to be blocked`);
+    }
+
+    // 2. Public DNS fallback defaults OFF and can only be toggled via authenticated /shields
+    assert.equal(proxy.getStats().shields.allowPublicDnsFallback, false);
+    const dnsSync = await fetch(`${info.baseUrl}/shields`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Nivrok-Token': info.controlToken },
+      body: JSON.stringify({ allowPublicDnsFallback: true }),
+    });
+    assert.equal(dnsSync.status, 200);
+    assert.equal(proxy.getStats().shields.allowPublicDnsFallback, true);
+
+    // 3. Record blocked event -> unauthenticated /stats hides recentEvents URLs, token sees them
+    proxy.recordClientBlocked('https://ad.example/banner.js', 'https://news.example/', 'ads');
+    const unauthStats = await (await fetch(`${info.baseUrl}/stats`)).json();
+    assert.equal(unauthStats.telemetry.totalBlocked, 1);
+    assert.deepEqual(unauthStats.telemetry.recentEvents, []);
+
+    const authStats = await (
+      await fetch(`${info.baseUrl}/stats`, { headers: { 'X-Nivrok-Token': info.controlToken } })
+    ).json();
+    assert.equal(authStats.telemetry.recentEvents.length, 1);
+
+    // 4. /_nivrok/clear-data and /_nivrok/clear-cookies require control token and clear telemetry + loopback cookies
+    const denyClear = await fetch(`${info.baseUrl}/_nivrok/clear-data`, { method: 'POST' });
+    assert.equal(denyClear.status, 403);
+
+    const okClear = await fetch(`${info.baseUrl}/_nivrok/clear-data`, {
+      method: 'POST',
+      headers: { 'X-Nivrok-Token': info.controlToken },
+    });
+    assert.equal(okClear.status, 200);
+    assert.equal(proxy.getStats().telemetry.totalBlocked, 0);
+
+    const cookieClear = await fetch(`${info.baseUrl}/_nivrok/clear-cookies`, {
+      method: 'POST',
+      headers: {
+        'X-Nivrok-Token': info.controlToken,
+        Cookie: '__nvdc_1234_sid=abc; __nivrok_tab=tab-1',
+      },
+    });
+    assert.equal(cookieClear.status, 200);
+    const setCookies = cookieClear.headers.getSetCookie ? cookieClear.headers.getSetCookie() : [];
+    assert.ok(setCookies.some((c) => c.startsWith('__nvdc_1234_sid=; Path=/; Max-Age=0')));
+  } finally {
+    await proxy.stop();
+  }
+});

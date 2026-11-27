@@ -19,7 +19,12 @@ import {
 } from './bridge/webosAdapter';
 import { BookmarksDrawer } from './components/BookmarksDrawer';
 import { DownloadsDrawer } from './components/DownloadsDrawer';
+import {
+  FirstLaunchConsentModal,
+  type OptionalConsentChoices,
+} from './components/FirstLaunchConsentModal';
 import { HistoryDrawer } from './components/HistoryDrawer';
+import { LegalDocumentModal } from './components/LegalDocumentModal';
 import { HomeStartPage } from './components/HomeStartPage';
 import { LinkContextMenuSheet } from './components/LinkContextMenuSheet';
 import { SettingsDrawer } from './components/SettingsDrawer';
@@ -28,6 +33,12 @@ import { TabsDrawer } from './components/TabsDrawer';
 import { TopBar, type DrawerKind } from './components/TopBar';
 import { UpdateModal } from './components/UpdateModal';
 import { useDpadNavigation } from './hooks/useDpadNavigation';
+import {
+  ONLINE_PRIVACY_POLICY_URL,
+  PRIVACY_CONTACT_EMAIL,
+  PRIVACY_POLICY_VERSION,
+  type LegalDocId,
+} from './legal/legalContent';
 
 const LEGACY_BOOKMARKS_KEY = 'aegis_bookmarks_v2';
 const ENGINE_STORAGE_KEY = 'nivrok_search_engine_v1';
@@ -49,6 +60,8 @@ export const App: React.FC = () => {
     () => bridge.getState().searchEngine ?? loadFallbackSearchEngine()
   );
   const [activeDrawer, setActiveDrawer] = useState<DrawerKind | null>(null);
+  const [legalModalDoc, setLegalModalDoc] = useState<LegalDocId | null>(null);
+  const [forceConsentOpen, setForceConsentOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [findBarOpen, setFindBarOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -182,6 +195,8 @@ export const App: React.FC = () => {
 
   const isInternalPage =
     activeTab.url.startsWith('nivrok://') || activeTab.url.startsWith('aegis://');
+  const needsPrivacyDisclosure =
+    forceConsentOpen || settings.privacyPolicyAcknowledgedVersion !== PRIVACY_POLICY_VERSION;
   const hasActiveVideo =
     state.platform === 'webos' && !isInternalPage && Boolean(videoActiveByTab[activeTab.id]);
 
@@ -289,6 +304,8 @@ export const App: React.FC = () => {
   });
 
   const overlayExpanded =
+    needsPrivacyDisclosure ||
+    legalModalDoc !== null ||
     activeDrawer !== null ||
     menuOpen ||
     omniboxSuggestionsOpen ||
@@ -347,7 +364,15 @@ export const App: React.FC = () => {
   }, [bridge]);
 
   const handleBackKey = useCallback(() => {
-    if (isVideoFullscreen) {
+    if (legalModalDoc !== null) {
+      setLegalModalDoc(null);
+    } else if (needsPrivacyDisclosure) {
+      if (forceConsentOpen) {
+        setForceConsentOpen(false);
+      } else if (state.platform === 'webos') {
+        requestWebOSPlatformBack();
+      }
+    } else if (isVideoFullscreen) {
       setVideoFullscreenMode(false);
     } else if (state.appUpdate.popupVisible) {
       bridge.dismissUpdateModal();
@@ -374,9 +399,12 @@ export const App: React.FC = () => {
     activeTab.id,
     bridge,
     findBarOpen,
+    forceConsentOpen,
     isInternalPage,
     isVideoFullscreen,
+    legalModalDoc,
     menuOpen,
+    needsPrivacyDisclosure,
     omniboxSuggestionsOpen,
     setVideoFullscreenMode,
     state.appUpdate.popupVisible,
@@ -778,10 +806,12 @@ export const App: React.FC = () => {
 
       {activeDrawer === 'settings' && (
         <SettingsDrawer
+          platform={state.platform}
           settings={settings}
           appVersion={state.appUpdate.installedVersion}
           githubRepo={state.appUpdate.githubRepo}
           checkingUpdate={state.appUpdate.status === 'checking'}
+          bookmarkCount={bookmarks.length}
           diagnostics={state.diagnostics}
           hasActiveVideo={hasActiveVideo}
           isVideoFullscreen={isVideoFullscreen}
@@ -792,6 +822,25 @@ export const App: React.FC = () => {
             setHistoryEntries([]);
           }}
           onClearCacheAndCookies={() => bridge.clearCacheAndCookies()}
+          onClearLocalBrowsingData={async () => {
+            const msg = await bridge.clearLocalBrowsingData();
+            setHistoryEntries([]);
+            return msg;
+          }}
+          onClearAllBookmarks={() => {
+            bridge.clearAllBookmarks();
+            showToast('All bookmarks deleted');
+          }}
+          onOpenLegalDoc={(doc) => setLegalModalDoc(doc)}
+          onOpenOnlinePrivacyPolicy={() => {
+            setActiveDrawer(null);
+            bridge.navigate(activeTab.id, ONLINE_PRIVACY_POLICY_URL, searchEngine);
+          }}
+          onReviewFirstLaunchConsent={() => setForceConsentOpen(true)}
+          onCopyContactEmail={() => {
+            bridge.copyText(PRIVACY_CONTACT_EMAIL);
+            showToast('Privacy contact email copied');
+          }}
           onCheckForUpdates={() => bridge.checkForUpdates(true)}
           onOpenShields={() => setActiveDrawer('shields')}
           onCopyDiagnostics={() => {
@@ -867,6 +916,50 @@ export const App: React.FC = () => {
           onCancelDownload={() => bridge.cancelUpdateDownload()}
           onRetryInstall={() => bridge.retryPendingInstall()}
           onLater={() => bridge.dismissUpdateModal()}
+        />
+      )}
+
+      {needsPrivacyDisclosure && (
+        <FirstLaunchConsentModal
+          isPolicyUpdate={
+            Boolean(settings.privacyPolicyAcknowledgedVersion) &&
+            settings.privacyPolicyAcknowledgedVersion !== PRIVACY_POLICY_VERSION
+          }
+          onOpenPrivacyPolicy={() => setLegalModalDoc('privacy')}
+          onAcknowledge={(choices: OptionalConsentChoices) => {
+            handleUpdateSettings({
+              ...settings,
+              saveHistory: choices.saveHistory,
+              showRecommendations: choices.showRecommendations,
+              autoSyncFilters: choices.autoSyncFilters,
+              autoCheckUpdates: choices.autoCheckUpdates,
+              allowPublicDnsFallback: choices.allowPublicDnsFallback,
+              privacyPolicyAcknowledgedVersion: PRIVACY_POLICY_VERSION,
+              privacyPolicyAcknowledgedAtIso: new Date().toISOString(),
+            });
+            setForceConsentOpen(false);
+            showToast('Privacy preferences saved');
+          }}
+        />
+      )}
+
+      {legalModalDoc !== null && (
+        <LegalDocumentModal
+          initialDoc={legalModalDoc}
+          onCopyEmail={(email) => {
+            bridge.copyText(email);
+            showToast('Privacy email copied');
+          }}
+          onOpenOnlineUrl={(url) => {
+            if (needsPrivacyDisclosure) {
+              showToast('Please tap Continue / Acknowledge before opening external websites');
+              return;
+            }
+            setLegalModalDoc(null);
+            setActiveDrawer(null);
+            bridge.navigate(activeTab.id, url, searchEngine);
+          }}
+          onClose={() => setLegalModalDoc(null)}
         />
       )}
     </div>

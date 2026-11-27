@@ -135,6 +135,10 @@ export interface BrowserSettings {
   textZoom: number;
   allowSitePermissionPrompts: boolean;
   restoreTabsOnStart: boolean;
+  privacyPolicyAcknowledgedVersion?: string | null;
+  privacyPolicyAcknowledgedAtIso?: string | null;
+  autoCheckUpdates?: boolean;
+  allowPublicDnsFallback?: boolean;
 }
 
 export interface PendingContextMenu {
@@ -208,8 +212,10 @@ export interface DiagnosticsState {
   reportText: string;
 }
 
+export type BrowserPlatform = 'android' | 'webos' | 'web';
+
 export interface BrowserState {
-  platform: 'android' | 'webos' | 'web';
+  platform: BrowserPlatform;
   searchEngine?: SearchEngineId;
   settings?: BrowserSettings;
   activeTabId: string;

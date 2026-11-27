@@ -18,18 +18,49 @@ try {
   fallbackResolver.setServers(['1.1.1.1', '8.8.8.8', '9.9.9.9']);
 } catch (err) {}
 
-function resolveHostIPv4(hostname, callback) {
+function isDisallowedIpAddress(rawIp) {
+  if (!rawIp || typeof rawIp !== 'string') return false;
+  let ip = rawIp.trim().toLowerCase();
+  if (ip.startsWith('[') && ip.endsWith(']')) ip = ip.slice(1, -1);
+  if (ip.indexOf('::ffff:') === 0) ip = ip.slice(7);
+
+  if (ip === '::' || ip === '::1') return true;
+  if (/^(?:fc|fd)[0-9a-f]{2}:/i.test(ip) || /^fe[89ab][0-9a-f]:/i.test(ip)) return true;
+
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function resolveHostIPv4(hostname, callback, allowPublicFallback) {
   if (!hostname) {
     callback(new Error('Empty hostname'));
     return;
   }
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) {
+    if (isDisallowedIpAddress(hostname)) {
+      callback(new Error('Disallowed private/loopback IP target'));
+      return;
+    }
     callback(null, hostname, 4);
     return;
   }
   const key = hostname.toLowerCase();
   const cached = dnsCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
+    if (isDisallowedIpAddress(cached.address)) {
+      dnsCache.delete(key);
+      callback(new Error('Disallowed resolved private/loopback IP'));
+      return;
+    }
     callback(null, cached.address, 4);
     return;
   }
@@ -37,11 +68,17 @@ function resolveHostIPv4(hostname, callback) {
   let finished = false;
   let headStartTimer = null;
   let lastErr = null;
-  let pending = 2;
+  let pending = allowPublicFallback ? 2 : 1;
 
   function done(err, addr) {
     if (finished) return;
     if (!err && addr) {
+      if (isDisallowedIpAddress(addr)) {
+        finished = true;
+        if (headStartTimer) clearTimeout(headStartTimer);
+        callback(new Error('Disallowed private/loopback IP target'));
+        return;
+      }
       finished = true;
       if (headStartTimer) clearTimeout(headStartTimer);
       if (dnsCache.size > 512) dnsCache.clear();
@@ -62,13 +99,15 @@ function resolveHostIPv4(hostname, callback) {
     done(err, address);
   });
 
-  // Race public Do4/UDP resolvers if OS DNS takes >220ms so stalled router DNS never blocks pages
-  headStartTimer = setTimeout(function () {
-    if (finished) return;
-    fallbackResolver.resolve4(key, function (fbErr, addrs) {
-      done(fbErr, Array.isArray(addrs) && addrs.length > 0 ? addrs[0] : null);
-    });
-  }, 220);
+  // Race public resolvers ONLY if user explicitly opted into Public DNS Fallback and OS DNS takes >220ms
+  if (allowPublicFallback) {
+    headStartTimer = setTimeout(function () {
+      if (finished) return;
+      fallbackResolver.resolve4(key, function (fbErr, addrs) {
+        done(fbErr, Array.isArray(addrs) && addrs.length > 0 ? addrs[0] : null);
+      });
+    }, 220);
+  }
 }
 
 function cachedLookup(hostname, options, callback) {
@@ -121,8 +160,10 @@ const STRIP_RESPONSE_HEADERS = new Set([
 
 function isLoopbackHost(host) {
   if (!host) return false;
-  const h = host.toLowerCase();
-  return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '[::1]' || h === '::1';
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '::1') return true;
+  if (h.endsWith('.localhost') || h.endsWith('.local')) return true;
+  return isDisallowedIpAddress(h);
 }
 
 function isAllowedUpstreamUrl(rawUrl) {
@@ -1215,7 +1256,46 @@ function createFilterProxyServer(options) {
     blockPopups: true,
     cosmeticFiltering: true,
     disabledHosts: [],
+    allowPublicDnsFallback: false,
   };
+
+  function perServerLookup(hostname, options, callback) {
+    let cb = callback;
+    let optsArg = options;
+    if (typeof optsArg === 'function') {
+      cb = optsArg;
+      optsArg = {};
+    }
+    resolveHostIPv4(
+      hostname,
+      function (err, address, family) {
+        if (optsArg && optsArg.all) {
+          cb(err, err ? [] : [{ address, family: family || 4 }]);
+        } else {
+          cb(err, address, family || 4);
+        }
+      },
+      Boolean(shields.allowPublicDnsFallback)
+    );
+  }
+
+  const serverHttpAgent = new http.Agent({
+    keepAlive: true,
+    keepAliveMsecs: 30000,
+    maxSockets: 48,
+    maxFreeSockets: 16,
+    scheduling: 'lifo',
+    lookup: perServerLookup,
+  });
+
+  const serverHttpsAgent = new https.Agent({
+    keepAlive: true,
+    keepAliveMsecs: 30000,
+    maxSockets: 48,
+    maxFreeSockets: 16,
+    scheduling: 'lifo',
+    lookup: perServerLookup,
+  });
 
   const telemetry = {
     totalBlocked: 0,
@@ -1369,7 +1449,7 @@ function createFilterProxyServer(options) {
     }
 
     const transport = isHttps ? https : http;
-    const agent = isHttps ? sharedHttpsAgent : sharedHttpAgent;
+    const agent = isHttps ? serverHttpsAgent : serverHttpAgent;
     // Advertise the TV's real Chromium major version: sites that do differential serving then
     // send bundles the TV engine can actually run (Chromium 68/79 can't parse ES2020+ bundles).
     const chromeMajor = clientChromeMajor(req.headers['user-agent']);
@@ -1703,6 +1783,10 @@ function createFilterProxyServer(options) {
       blockPopups: next.blockPopups !== undefined ? Boolean(next.blockPopups) : shields.blockPopups,
       cosmeticFiltering:
         next.cosmeticFiltering !== undefined ? Boolean(next.cosmeticFiltering) : shields.cosmeticFiltering,
+      allowPublicDnsFallback:
+        next.allowPublicDnsFallback !== undefined
+          ? Boolean(next.allowPublicDnsFallback)
+          : Boolean(shields.allowPublicDnsFallback),
       disabledHosts: Array.isArray(next.disabledHosts)
         ? next.disabledHosts
             .filter(function (h) {
@@ -1742,13 +1826,67 @@ function createFilterProxyServer(options) {
     }
 
     if (pathname === '/stats') {
+      const hasToken = String(req.headers['x-nivrok-token'] || '') === controlToken;
       sendJson(res, 200, {
         returnValue: true,
         baseUrl: getBaseUrl(),
         filterStats: filterEngine.getStats(),
-        telemetry,
+        telemetry: hasToken
+          ? telemetry
+          : {
+              totalBlocked: telemetry.totalBlocked,
+              adsBlocked: telemetry.adsBlocked,
+              trackersBlocked: telemetry.trackersBlocked,
+              popupsBlocked: telemetry.popupsBlocked,
+              recentEvents: [],
+            },
         shields,
       });
+      return;
+    }
+
+    if (pathname === '/_nivrok/clear-data' && req.method === 'POST') {
+      if (String(req.headers['x-nivrok-token'] || '') !== controlToken) {
+        sendJson(res, 403, { returnValue: false, errorText: 'Missing or invalid control token' });
+        return;
+      }
+      cookieJar.clear();
+      dnsCache.clear();
+      tabOrigins.clear();
+      cosmeticCssCache.clear();
+      lastOrigin = null;
+      telemetry.totalBlocked = 0;
+      telemetry.adsBlocked = 0;
+      telemetry.trackersBlocked = 0;
+      telemetry.popupsBlocked = 0;
+      telemetry.recentEvents.length = 0;
+      sendJson(res, 200, { returnValue: true, cleared: true });
+      return;
+    }
+
+    if (pathname === '/_nivrok/clear-cookies') {
+      const tok = String(req.headers['x-nivrok-token'] || (parsedReq.query && parsedReq.query.token) || '');
+      if (tok !== controlToken) {
+        sendJson(res, 403, { returnValue: false, errorText: 'Missing or invalid control token' });
+        return;
+      }
+      cookieJar.clear();
+      const ctxAttrs = cookieContextAttrs(supportsLoopbackSecureCookies(req.headers['user-agent']));
+      const names = Object.keys(cookies || {});
+      const expiries = [];
+      for (let i = 0; i < names.length; i += 1) {
+        expiries.push(names[i] + '=; Path=/; Max-Age=0' + (ctxAttrs || ''));
+      }
+      const reqOrigin = req.headers.origin ? String(req.headers.origin) : '*';
+      const hdrs = {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Access-Control-Allow-Origin': reqOrigin,
+        'Access-Control-Allow-Credentials': 'true',
+        'Cache-Control': 'no-store',
+      };
+      if (expiries.length > 0) hdrs['Set-Cookie'] = expiries;
+      res.writeHead(200, hdrs);
+      res.end(JSON.stringify({ returnValue: true, expiredCount: expiries.length }));
       return;
     }
 
@@ -1943,6 +2081,10 @@ function createFilterProxyServer(options) {
     },
     stop: function () {
       return new Promise(function (resolve) {
+        try {
+          serverHttpAgent.destroy();
+          serverHttpsAgent.destroy();
+        } catch (err) {}
         if (!server) {
           resolve();
           return;
@@ -1984,6 +2126,18 @@ function createFilterProxyServer(options) {
     },
     clearCookies: function () {
       cookieJar.clear();
+    },
+    clearBrowsingData: function () {
+      cookieJar.clear();
+      dnsCache.clear();
+      tabOrigins.clear();
+      cosmeticCssCache.clear();
+      lastOrigin = null;
+      telemetry.totalBlocked = 0;
+      telemetry.adsBlocked = 0;
+      telemetry.trackersBlocked = 0;
+      telemetry.popupsBlocked = 0;
+      telemetry.recentEvents.length = 0;
     },
   };
 }

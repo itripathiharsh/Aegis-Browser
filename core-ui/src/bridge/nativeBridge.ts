@@ -23,9 +23,11 @@ import {
   syncRemoteFilterMirrors,
 } from '../adblock/updater';
 import { NIVROK_APP_VERSION, NIVROK_GITHUB_REPO } from '../config/updaterConfig';
+import { PRIVACY_POLICY_VERSION } from '../legal/legalContent';
 import { isNewerVersion, pickApkAsset, pickIpkAsset, type GithubReleaseAsset } from '../utils/semver';
 import { normalizeUrlForDesktopMode, resolveOmniboxInput } from '../utils/urlResolver';
 import {
+  clearWebOSProxyData,
   extractYouTubeVideoId,
   fetchWebOSProxyStats,
   isWebOSRuntime,
@@ -142,7 +144,9 @@ export interface BrowserBridge {
   openSystemDownloads(): void;
   removeDownload(id: string): void;
   clearCompletedDownloads(): void;
-  clearCacheAndCookies(): void;
+  clearCacheAndCookies(): Promise<string> | string | void;
+  clearLocalBrowsingData(): Promise<string> | string | void;
+  clearAllBookmarks(): void;
   checkForUpdates(manual: boolean): void;
   downloadAndInstallUpdate(): void;
   cancelUpdateDownload(): void;
@@ -210,12 +214,16 @@ export const DEFAULT_SETTINGS: BrowserSettings = {
   blockThirdPartyCookies: true,
   defaultDesktopMode: false,
   desktopPrefExplicit: false,
-  showRecommendations: true,
-  autoSyncFilters: true,
-  saveHistory: true,
+  showRecommendations: false,
+  autoSyncFilters: false,
+  saveHistory: false,
   textZoom: 100,
   allowSitePermissionPrompts: true,
   restoreTabsOnStart: true,
+  privacyPolicyAcknowledgedVersion: null,
+  privacyPolicyAcknowledgedAtIso: null,
+  autoCheckUpdates: false,
+  allowPublicDnsFallback: false,
 };
 
 // Default shortcuts: things people actually open on a TV or phone browser.
@@ -594,13 +602,27 @@ class NativeAndroidOrWebOSBridge implements BrowserBridge {
     }
   }
 
-  clearCacheAndCookies(): void {
+  clearCacheAndCookies(): string {
     if (
       'clearCacheAndCookies' in this.host &&
       typeof this.host.clearCacheAndCookies === 'function'
     ) {
       this.host.clearCacheAndCookies();
+      return 'Android WebView HTTP cache & cookies cleared.';
     }
+    return 'Native cache clearing unavailable.';
+  }
+
+  clearLocalBrowsingData(): string {
+    this.clearHistory();
+    this.clearCacheAndCookies();
+    this.clearDiagnostics();
+    return 'Browsing history, WebView cache, cookies & diagnostics cleared (bookmarks kept).';
+  }
+
+  clearAllBookmarks(): void {
+    const existing = this.getBookmarks();
+    existing.forEach((b) => this.removeBookmark(b.id));
   }
 
   checkForUpdates(manual: boolean): void {
@@ -738,6 +760,14 @@ export class StandalonePreviewBridge implements BrowserBridge {
       ...DEFAULT_SHIELDS,
       ...safeReadJson<Partial<ShieldsConfig>>(WEB_STORAGE_KEYS.shields, {}),
     };
+    let hasSavedBookmarksKey = false;
+    try {
+      hasSavedBookmarksKey =
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem(WEB_STORAGE_KEYS.bookmarks) !== null;
+    } catch {
+      hasSavedBookmarksKey = false;
+    }
     let rawBookmarks = safeReadJson<BookmarkItem[]>(
       WEB_STORAGE_KEYS.bookmarks,
       DEFAULT_PREVIEW_BOOKMARKS
@@ -833,7 +863,10 @@ export class StandalonePreviewBridge implements BrowserBridge {
       settings: savedSettings,
       activeTabId: restoredActiveId,
       tabs: restoredTabs,
-      bookmarks: savedBookmarks.length > 0 ? savedBookmarks : [...DEFAULT_PREVIEW_BOOKMARKS],
+      bookmarks:
+        hasSavedBookmarksKey || savedBookmarks.length > 0
+          ? savedBookmarks
+          : [...DEFAULT_PREVIEW_BOOKMARKS],
       canReopenClosedTab: false,
       recommendations: [],
       downloadsSummary: { activeCount: 0, totalCount: 0 },
@@ -918,7 +951,12 @@ export class StandalonePreviewBridge implements BrowserBridge {
               : this.state.filterStats,
         };
         this.emit();
-        void syncWebOSProxyShields(this.state.shields, res.baseUrl, this.webosControlToken);
+        void syncWebOSProxyShields(
+          this.state.shields,
+          res.baseUrl,
+          this.webosControlToken,
+          Boolean(this.state.settings?.allowPublicDnsFallback)
+        );
         this.hookWebOSResume();
         if (this.webosStatsTimer === null && typeof window !== 'undefined') {
           this.webosStatsTimer = window.setInterval(() => {
@@ -949,7 +987,7 @@ export class StandalonePreviewBridge implements BrowserBridge {
 
   private async refreshWebOSStats(): Promise<void> {
     const baseUrl = this.state.webosProxyUrl;
-    const res = await fetchWebOSProxyStats(baseUrl);
+    const res = await fetchWebOSProxyStats(baseUrl, this.webosControlToken);
     // The proxy is gone if /stats no longer answers at our base URL (the service idled out or
     // webOS killed it). Luna getStats then reports another/no base URL or running:false.
     const healthy = Boolean(
@@ -1141,9 +1179,14 @@ export class StandalonePreviewBridge implements BrowserBridge {
     void reportWebOSProxyBlocked(url, pageUrl, category);
   }
 
+  private hasAcceptedCurrentPrivacyPolicy(): boolean {
+    return this.state.settings?.privacyPolicyAcknowledgedVersion === PRIVACY_POLICY_VERSION;
+  }
+
   private recordVisitHistory(resolved: string, title: string, host: string): void {
+    if (!this.hasAcceptedCurrentPrivacyPolicy()) return;
     const now = Date.now();
-    if (this.state.settings?.saveHistory ?? true) {
+    if (this.state.settings?.saveHistory) {
       this.history = [
         {
           id: `h-${now}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1156,7 +1199,7 @@ export class StandalonePreviewBridge implements BrowserBridge {
       ].slice(0, 200);
     }
     const cleanHost = host.replace(/^www\./, '').toLowerCase();
-    if (!isExcludedRecommendationHost(cleanHost)) {
+    if (this.state.settings?.showRecommendations && !isExcludedRecommendationHost(cleanHost)) {
       const prev = this.recMap.get(host);
       this.recMap.set(host, {
         url: resolved.length <= 90 ? resolved : `https://${host}/`,
@@ -1699,7 +1742,12 @@ export class StandalonePreviewBridge implements BrowserBridge {
     this.persistLocal();
     this.emit();
     if (this.state.platform === 'webos') {
-      void syncWebOSProxyShields(config, this.state.webosProxyUrl, this.webosControlToken);
+      void syncWebOSProxyShields(
+        config,
+        this.state.webosProxyUrl,
+        this.webosControlToken,
+        Boolean(this.state.settings?.allowPublicDnsFallback)
+      );
     }
   }
 
@@ -1750,6 +1798,7 @@ export class StandalonePreviewBridge implements BrowserBridge {
   }
 
   updateSettings(next: BrowserSettings): void {
+    const prevDns = Boolean(this.state.settings?.allowPublicDnsFallback);
     this.state = {
       ...this.state,
       searchEngine: next.searchEngine,
@@ -1761,6 +1810,14 @@ export class StandalonePreviewBridge implements BrowserBridge {
     };
     this.persistLocal();
     this.emit();
+    if (this.state.platform === 'webos' && prevDns !== Boolean(next.allowPublicDnsFallback)) {
+      void syncWebOSProxyShields(
+        this.state.shields,
+        this.state.webosProxyUrl,
+        this.webosControlToken,
+        Boolean(next.allowPublicDnsFallback)
+      );
+    }
   }
 
   getHistory(): HistoryEntry[] {
@@ -1820,7 +1877,75 @@ export class StandalonePreviewBridge implements BrowserBridge {
     this.emit();
   }
 
-  clearCacheAndCookies(): void {}
+  async clearCacheAndCookies(): Promise<string> {
+    if (this.state.platform === 'webos') {
+      const ok = await clearWebOSProxyData(this.state.webosProxyUrl, this.webosControlToken);
+      this.state = {
+        ...this.state,
+        telemetry: {
+          totalBlocked: 0,
+          adsBlocked: 0,
+          trackersBlocked: 0,
+          popupsBlocked: 0,
+          recentEvents: [],
+        },
+        tabs: this.state.tabs.map((t) => ({ ...t, blockedCount: 0 })),
+      };
+      this.emit();
+      return ok
+        ? 'Cleared proxy cookie jar, loopback site cookies, and in-memory DNS cache. LG TV system Chromium disk cache and directly embedded origins must be reset in LG TV Settings or by reinstalling.'
+        : 'Proxy service offline; local proxy session state cleared on next start. TV system Chromium disk cache must be cleared in LG TV Settings.';
+    }
+    return 'Cleared local preview proxy state.';
+  }
+
+  async clearLocalBrowsingData(): Promise<string> {
+    this.history = [];
+    this.recMap.clear();
+    this.closedStack = [];
+    const freshTab: TabInfo = {
+      id: 'tab-1',
+      title: 'Nivrok Start',
+      url: 'nivrok://home',
+      commitUrl: 'nivrok://home',
+      navNonce: 1,
+      isLoading: false,
+      progress: 100,
+      loadPhase: 'idle',
+      loadError: null,
+      canGoBack: false,
+      canGoForward: false,
+      desktopMode: this.state.settings?.defaultDesktopMode ?? isWebOSRuntime(),
+      incognito: false,
+      readerMode: false,
+      groupId: null,
+      groupTitle: null,
+      groupColor: null,
+      blockedCount: 0,
+    };
+    this.navStacks.clear();
+    this.navStacks.set(freshTab.id, { stack: ['nivrok://home'], index: 0 });
+    this.state = {
+      ...this.state,
+      activeTabId: freshTab.id,
+      tabs: [freshTab],
+      canReopenClosedTab: false,
+      recommendations: [],
+      diagnostics: { ...DEFAULT_DIAGNOSTICS },
+    };
+    await this.clearCacheAndCookies();
+    this.persistLocal();
+    this.emit();
+    return this.state.platform === 'webos'
+      ? 'Cleared history, shortcuts, open tabs, diagnostics, and proxy cookies/DNS cache (bookmarks preserved). TV Chromium disk cache requires LG TV Settings reset.'
+      : 'Cleared local history, shortcuts, open tabs, and diagnostics (bookmarks preserved).';
+  }
+
+  clearAllBookmarks(): void {
+    this.state = { ...this.state, bookmarks: [] };
+    this.persistLocal();
+    this.emit();
+  }
 
   checkForUpdates(manual: boolean): void {
     void this.runPreviewUpdateCheck(manual);

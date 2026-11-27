@@ -74,9 +74,14 @@ export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOpt
         .forEach((el) => el.removeAttribute('data-dpad-focused'));
     };
 
+    const getActiveDialog = (): HTMLElement | null => {
+      const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+      return dialogs.length > 0 ? dialogs[dialogs.length - 1] : null;
+    };
+
     const getNavigableElements = (): HTMLElement[] => {
       const overlayRoot =
-        document.querySelector<HTMLElement>('[role="dialog"]') ??
+        getActiveDialog() ??
         document.querySelector<HTMLElement>('.overflow-menu') ??
         document.querySelector<HTMLElement>('.omnibox-suggestions-sheet');
       const scopeRoot: ParentNode = overlayRoot ?? document;
@@ -128,6 +133,20 @@ export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOpt
       if (!dir) return;
 
       const active = document.activeElement as HTMLElement | null;
+      if (active && active.getAttribute('data-dpad-scroll') === 'true' && (dir === 'down' || dir === 'up')) {
+        const stepPx = Math.max(96, Math.round(active.clientHeight * 0.45));
+        const maxScroll = Math.max(0, active.scrollHeight - active.clientHeight);
+        if (dir === 'down' && active.scrollTop < maxScroll - 2) {
+          e.preventDefault();
+          active.scrollTop = Math.min(maxScroll, active.scrollTop + stepPx);
+          return;
+        }
+        if (dir === 'up' && active.scrollTop > 2) {
+          e.preventDefault();
+          active.scrollTop = Math.max(0, active.scrollTop - stepPx);
+          return;
+        }
+      }
       if (active && active.tagName === 'INPUT') {
         const inputEl = active as HTMLInputElement;
         if (dir === 'left' && (inputEl.selectionStart ?? 0) > 0) return;

@@ -107,6 +107,16 @@ function registerWebOSService() {
     });
   });
 
+  service.register('clearData', function (message) {
+    proxy.touch();
+    if (typeof proxy.clearBrowsingData === 'function') {
+      proxy.clearBrowsingData();
+    } else if (typeof proxy.clearCookies === 'function') {
+      proxy.clearCookies();
+    }
+    message.respond({ returnValue: true, cleared: true });
+  });
+
   service.register('stopProxy', function (message) {
     stopIdleWatch();
     proxy.stop().then(function () {

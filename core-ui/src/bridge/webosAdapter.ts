@@ -276,11 +276,14 @@ export async function startWebOSProxyService(): Promise<WebOSProxyStartResult | 
 }
 
 export async function fetchWebOSProxyStats(
-  proxyBaseUrl?: string | null
+  proxyBaseUrl?: string | null,
+  controlToken?: string | null
 ): Promise<WebOSProxyStatsResult | null> {
   if (proxyBaseUrl) {
     try {
-      const res = await fetch(`${proxyBaseUrl}/stats`, { cache: 'no-store' });
+      const headers: Record<string, string> = {};
+      if (controlToken) headers['X-Nivrok-Token'] = controlToken;
+      const res = await fetch(`${proxyBaseUrl}/stats`, { cache: 'no-store', headers });
       if (res.ok) {
         return (await res.json()) as WebOSProxyStatsResult;
       }
@@ -303,14 +306,19 @@ export async function fetchWebOSProxyStats(
 export async function syncWebOSProxyShields(
   shields: ShieldsConfig,
   proxyBaseUrl?: string | null,
-  controlToken?: string | null
+  controlToken?: string | null,
+  allowPublicDnsFallback?: boolean
 ): Promise<void> {
+  const payload =
+    allowPublicDnsFallback === undefined
+      ? shields
+      : { ...shields, allowPublicDnsFallback: Boolean(allowPublicDnsFallback) };
   if (proxyBaseUrl && controlToken) {
     try {
       const res = await fetch(`${proxyBaseUrl}/shields`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Nivrok-Token': controlToken },
-        body: JSON.stringify(shields),
+        body: JSON.stringify(payload),
       });
       if (res.ok) return;
     } catch {
@@ -319,10 +327,50 @@ export async function syncWebOSProxyShields(
   }
   if (!hasLunaBridge()) return;
   try {
-    await requestLunaService(`luna://${WEBOS_SERVICE_ID}`, 'updateShields', { shields });
+    await requestLunaService(`luna://${WEBOS_SERVICE_ID}`, 'updateShields', { shields: payload });
   } catch {
     // Ignore transient Luna errors
   }
+}
+
+export async function clearWebOSProxyData(
+  proxyBaseUrl?: string | null,
+  controlToken?: string | null
+): Promise<boolean> {
+  let cleared = false;
+  if (proxyBaseUrl && controlToken) {
+    try {
+      const res = await fetch(`${proxyBaseUrl}/_nivrok/clear-data`, {
+        method: 'POST',
+        headers: { 'X-Nivrok-Token': controlToken },
+      });
+      if (res.ok) cleared = true;
+    } catch {
+      // Fall through to Luna call
+    }
+    try {
+      await fetch(`${proxyBaseUrl}/_nivrok/clear-cookies`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Nivrok-Token': controlToken },
+      });
+    } catch {
+      // Ignore credentialed loopback fetch errors under strict origins
+    }
+  }
+  if (hasLunaBridge()) {
+    try {
+      const res = await requestLunaService<{ returnValue?: boolean }>(
+        `luna://${WEBOS_SERVICE_ID}`,
+        'clearData',
+        {}
+      );
+      if (res?.returnValue !== false) cleared = true;
+    } catch {
+      // Ignore transient Luna errors
+    }
+  }
+  return cleared;
 }
 
 export async function reportWebOSProxyBlocked(

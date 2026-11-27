@@ -98,6 +98,12 @@ export const TabsDrawer: React.FC<TabsDrawerProps> = ({
           </button>
         </div>
 
+        <div className="privacy-info-note">
+          Incognito tabs do not save browsing history, shortcuts, or open tabs on this device, and do
+          not store proxy cookies. Incognito does not hide your IP address or prevent websites and
+          network providers from seeing connections.
+        </div>
+
         {canReopenClosedTab && (
           <button
             type="button"

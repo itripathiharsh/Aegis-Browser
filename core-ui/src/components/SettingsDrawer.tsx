@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import type {
+  BrowserPlatform,
   BrowserSettings,
   DiagnosticsState,
   SearchEngineId,
   ThemeMode,
 } from '../adblock/types';
+import {
+  ONLINE_PRIVACY_POLICY_URL,
+  PRIVACY_CONTACT_EMAIL,
+  type LegalDocId,
+} from '../legal/legalContent';
 import { SEARCH_ENGINES } from '../utils/urlResolver';
 
 interface ReleaseDownloadStat {
@@ -15,17 +21,25 @@ interface ReleaseDownloadStat {
 }
 
 interface SettingsDrawerProps {
+  platform?: BrowserPlatform;
   settings: BrowserSettings;
   appVersion: string;
   githubRepo: string;
   checkingUpdate: boolean;
+  bookmarkCount?: number;
   diagnostics?: DiagnosticsState;
   hasActiveVideo?: boolean;
   isVideoFullscreen?: boolean;
   onToggleVideoFullscreen?: () => void;
   onUpdateSettings: (next: BrowserSettings) => void;
   onClearHistory: () => void;
-  onClearCacheAndCookies: () => void;
+  onClearCacheAndCookies: () => Promise<string | void> | string | void;
+  onClearLocalBrowsingData: () => Promise<string | void> | string | void;
+  onClearAllBookmarks: () => void;
+  onOpenLegalDoc: (doc: LegalDocId) => void;
+  onOpenOnlinePrivacyPolicy: () => void;
+  onReviewFirstLaunchConsent: () => void;
+  onCopyContactEmail: () => void;
   onCheckForUpdates: () => void;
   onOpenShields: () => void;
   onCopyDiagnostics: () => void;
@@ -38,10 +52,12 @@ interface SettingsDrawerProps {
 const ENGINE_ORDER: SearchEngineId[] = ['duckduckgo', 'brave', 'startpage', 'google'];
 
 export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
+  platform = 'web',
   settings,
   appVersion,
   githubRepo,
   checkingUpdate,
+  bookmarkCount = 0,
   diagnostics,
   hasActiveVideo = false,
   isVideoFullscreen = false,
@@ -49,6 +65,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onUpdateSettings,
   onClearHistory,
   onClearCacheAndCookies,
+  onClearLocalBrowsingData,
+  onClearAllBookmarks,
+  onOpenLegalDoc,
+  onOpenOnlinePrivacyPolicy,
+  onReviewFirstLaunchConsent,
+  onCopyContactEmail,
   onCheckForUpdates,
   onOpenShields,
   onCopyDiagnostics,
@@ -58,6 +80,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onClose,
 }) => {
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [confirmClearBookmarks, setConfirmClearBookmarks] = useState(false);
   const [diagExpanded, setDiagExpanded] = useState(false);
   const [diagFeedback, setDiagFeedback] = useState<string | null>(null);
   const [releaseStats, setReleaseStats] = useState<ReleaseDownloadStat[] | null>(null);
@@ -110,11 +133,13 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
       | 'autoSyncFilters'
       | 'allowSitePermissionPrompts'
       | 'restoreTabsOnStart'
+      | 'autoCheckUpdates'
+      | 'allowPublicDnsFallback'
     >
   ) => {
     onUpdateSettings({
       ...settings,
-      [key]: !settings[key],
+      [key]: !Boolean(settings[key]),
       ...(key === 'defaultDesktopMode' ? { desktopPrefExplicit: true } : {}),
     });
   };
@@ -331,7 +356,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           <div className="toggle-row">
             <div>
               <div className="row-title">Daily Ad-Filter Auto-Sync</div>
-              <div className="row-meta">Keep 53,000+ filter rules fresh daily</div>
+              <div className="row-meta">Download updates from GitHub/jsDelivr mirrors</div>
             </div>
             <button
               type="button"
@@ -339,6 +364,34 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               aria-label="Toggle Daily Ad-Filter Auto-Sync"
               aria-pressed={settings.autoSyncFilters}
               onClick={() => toggleKey('autoSyncFilters')}
+            />
+          </div>
+          <div className="toggle-row">
+            <div>
+              <div className="row-title">Automatic Release Update Checks</div>
+              <div className="row-meta">Query GitHub Releases (nivrokforall/nivrok-releases)</div>
+            </div>
+            <button
+              type="button"
+              className="toggle-switch"
+              aria-label="Toggle Automatic Release Update Checks"
+              aria-pressed={Boolean(settings.autoCheckUpdates)}
+              onClick={() => toggleKey('autoCheckUpdates')}
+            />
+          </div>
+          <div className="toggle-row">
+            <div>
+              <div className="row-title">Public DNS Latency Fallback</div>
+              <div className="row-meta">
+                Fallback to 1.1.1.1 / 8.8.8.8 / 9.9.9.9 only when router DNS stalls
+              </div>
+            </div>
+            <button
+              type="button"
+              className="toggle-switch"
+              aria-label="Toggle Public DNS Latency Fallback"
+              aria-pressed={Boolean(settings.allowPublicDnsFallback)}
+              onClick={() => toggleKey('allowPublicDnsFallback')}
             />
           </div>
           <div className="settings-action-row">
@@ -358,7 +411,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               className="danger-btn"
               onClick={() => {
                 onClearHistory();
-                setFeedbackMsg('Browsing history & suggestions cleared.');
+                setFeedbackMsg('Local browsing history & shortcuts cleared.');
               }}
             >
               Clear History
@@ -367,13 +420,77 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               type="button"
               className="danger-btn"
               onClick={() => {
-                onClearCacheAndCookies();
-                setFeedbackMsg('WebView cache & cookies cleared.');
+                void Promise.resolve(onClearCacheAndCookies()).then((detail) => {
+                  setFeedbackMsg(
+                    typeof detail === 'string' && detail
+                      ? detail
+                      : 'Proxy cookie jar and loopback session data cleared.'
+                  );
+                });
               }}
             >
-              Clear Cache &amp; Cookies
+              Clear Cookies &amp; Cache
+            </button>
+            <button
+              type="button"
+              className="danger-btn"
+              onClick={() => {
+                void Promise.resolve(onClearLocalBrowsingData()).then((detail) => {
+                  setFeedbackMsg(
+                    typeof detail === 'string' && detail
+                      ? detail
+                      : 'Local browsing data cleared (bookmarks kept).'
+                  );
+                });
+              }}
+            >
+              Clear Local Browsing Data
+            </button>
+            <button
+              type="button"
+              className="danger-btn"
+              disabled={bookmarkCount === 0}
+              onClick={() => setConfirmClearBookmarks(true)}
+            >
+              Clear Bookmarks ({bookmarkCount})
             </button>
           </div>
+
+          {confirmClearBookmarks && (
+            <div className="confirm-danger-box" role="alertdialog" aria-label="Confirm clearing bookmarks">
+              <div className="row-title">Delete all {bookmarkCount} saved bookmarks?</div>
+              <div className="row-meta">
+                Bookmarks are cleared separately from browsing history and cannot be undone.
+              </div>
+              <div className="settings-action-grid">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setConfirmClearBookmarks(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="danger-btn"
+                  onClick={() => {
+                    onClearAllBookmarks();
+                    setConfirmClearBookmarks(false);
+                    setFeedbackMsg('All saved bookmarks deleted.');
+                  }}
+                >
+                  Confirm Delete Bookmarks
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="privacy-info-note">
+            <strong>Incognito Mode:</strong> Private tabs avoid local history, shortcuts, and tab
+            saving, and skip proxy cookie persistence. Incognito does not mask your IP address or
+            hide network traffic from websites or your ISP.
+          </div>
+
           {feedbackMsg && (
             <div className="row-meta settings-feedback" role="status">
               {feedbackMsg}
@@ -381,11 +498,68 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           )}
         </div>
 
+        <div className="panel-card" role="region" aria-label="Privacy and Legal">
+          <div className="row-title">Privacy &amp; Legal</div>
+          <div className="row-meta">
+            Bundled offline documents for LG TV review, plus online copies and consent controls.
+          </div>
+          <div className="legal-actions-grid">
+            <button type="button" className="secondary-btn" onClick={() => onOpenLegalDoc('privacy')}>
+              Privacy Policy
+            </button>
+            <button type="button" className="secondary-btn" onClick={() => onOpenLegalDoc('terms')}>
+              Terms of Use
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => onOpenLegalDoc('transparency')}
+            >
+              Data &amp; Third-Party Notice
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => onOpenLegalDoc('security')}
+            >
+              Security Disclosure Policy
+            </button>
+          </div>
+          <div className="settings-action-grid">
+            <button type="button" className="secondary-btn" onClick={onOpenOnlinePrivacyPolicy}>
+              Open Online Privacy Policy
+            </button>
+            <button type="button" className="secondary-btn" onClick={onReviewFirstLaunchConsent}>
+              Review Privacy Notice &amp; Consent
+            </button>
+          </div>
+          <div className="privacy-info-note">
+            <strong>Privacy Contact:</strong> {PRIVACY_CONTACT_EMAIL} ·{' '}
+            <span>Online: {ONLINE_PRIVACY_POLICY_URL}</span>
+          </div>
+          <div className="settings-action-row">
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => {
+                onCopyContactEmail();
+                setFeedbackMsg(`Copied ${PRIVACY_CONTACT_EMAIL}`);
+              }}
+            >
+              Copy Privacy Email
+            </button>
+          </div>
+        </div>
+
         <div className="panel-card">
           <div className="toggle-row">
             <div>
               <div className="row-title">Nivrok v{appVersion}</div>
-              <div className="row-meta">Signed Android build • GitHub Releases updates</div>
+              <div className="row-meta">
+                {platform === 'webos'
+                  ? 'LG webOS Smart TV build · GitHub Releases checks'
+                  : 'Android / Web companion build · GitHub Releases updates'}
+              </div>
             </div>
             <button
               type="button"
