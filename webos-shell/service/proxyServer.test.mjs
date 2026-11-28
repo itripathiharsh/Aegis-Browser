@@ -380,3 +380,23 @@ test('detectSearchBotChallengeHtml replaces blank bot-check search pages with Du
   );
   assert.equal(normalHtml, null);
 });
+
+test('rewriteHtmlDocument injects visible D-Pad focus CSS and spatial navigation script for websites', () => {
+  const html = '<!doctype html><html><head><title>HDHub4u Test</title></head><body><a href="/m1">Movie 1</a><button>Play</button></body></html>';
+  const rewritten = rewriteHtmlDocument(html, {
+    finalUrl: 'https://example.org/',
+    proxyBaseUrl: 'http://127.0.0.1:45555',
+    tabId: 'tab-1',
+    incognito: false,
+    desktop: true,
+    tvScale: 1,
+    modernCookies: true,
+    blockPopups: true,
+  });
+  assert.ok(rewritten.includes('[data-nivrok-dpad="true"]'));
+  assert.ok(rewritten.includes('findNextWebTarget'));
+  assert.ok(rewritten.includes('getWebFocusables'));
+  assert.ok(rewritten.includes('nivrok:focus-topbar'));
+  assert.ok(rewritten.includes('nivrok:dpad-key'));
+  assert.ok(rewritten.includes('openSelectEl'));
+});

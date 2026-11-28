@@ -9,6 +9,41 @@ export interface RectBox {
   height: number;
 }
 
+const DPAD_DIRECTION_MAP: Record<string, Direction | undefined> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
+
+export function shouldForwardKeyToIframe(
+  activeTagName: string | undefined,
+  hasBlockingOverlay: boolean,
+  key: string,
+  keyCode: number
+): boolean {
+  if (activeTagName !== 'IFRAME' || hasBlockingOverlay) return false;
+  return Boolean(DPAD_DIRECTION_MAP[key]) || key === 'Enter' || keyCode === 13;
+}
+
+export function shouldLetInputHandleDirection(
+  tagName: string | undefined,
+  inputType: string | undefined,
+  selectionStart: number | null,
+  selectionEnd: number | null,
+  valueLength: number,
+  dir: Direction
+): boolean {
+  if (tagName === 'TEXTAREA') return true;
+  if (tagName !== 'INPUT') return false;
+  if (inputType === 'range') {
+    return dir === 'left' || dir === 'right';
+  }
+  if (dir === 'left' && (selectionStart ?? 0) > 0) return true;
+  if (dir === 'right' && (selectionEnd ?? 0) < valueLength) return true;
+  return false;
+}
+
 export function findSpatialNextIndex(
   currentIndex: number,
   rects: RectBox[],
@@ -64,9 +99,14 @@ export function findSpatialNextIndex(
 interface UseDpadOptions {
   onBack: () => void;
   onExitDownToWebContent?: () => void;
+  onForwardKeyToWebContent?: (key: string, keyCode: number) => boolean;
 }
 
-export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOptions) {
+export function useDpadNavigation({
+  onBack,
+  onExitDownToWebContent,
+  onForwardKeyToWebContent,
+}: UseDpadOptions) {
   useEffect(() => {
     const clearDpadMarker = () => {
       document
@@ -123,13 +163,21 @@ export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOpt
         return;
       }
 
-      const dirMap: Record<string, Direction | undefined> = {
-        ArrowUp: 'up',
-        ArrowDown: 'down',
-        ArrowLeft: 'left',
-        ArrowRight: 'right',
-      };
-      const dir = dirMap[e.key];
+      if (
+        onForwardKeyToWebContent &&
+        shouldForwardKeyToIframe(
+          activeEl?.tagName,
+          Boolean(document.querySelector('[role="dialog"], .overflow-menu, .omnibox-suggestions-sheet')),
+          e.key,
+          e.keyCode
+        )
+      ) {
+        if (onForwardKeyToWebContent(e.key, e.keyCode)) {
+          e.preventDefault();
+          return;
+        }
+      }
+      const dir = DPAD_DIRECTION_MAP[e.key];
       if (!dir) return;
 
       const active = document.activeElement as HTMLElement | null;
@@ -147,15 +195,18 @@ export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOpt
           return;
         }
       }
-      if (active && active.tagName === 'INPUT') {
-        const inputEl = active as HTMLInputElement;
-        if (dir === 'left' && (inputEl.selectionStart ?? 0) > 0) return;
-        if (
-          dir === 'right' &&
-          (inputEl.selectionEnd ?? 0) < inputEl.value.length
-        ) {
-          return;
-        }
+      const inputEl = active as HTMLInputElement | null;
+      if (
+        shouldLetInputHandleDirection(
+          active?.tagName,
+          inputEl?.type,
+          inputEl?.selectionStart ?? null,
+          inputEl?.selectionEnd ?? null,
+          inputEl?.value?.length ?? 0,
+          dir
+        )
+      ) {
+        return;
       }
 
       const items = getNavigableElements();
@@ -201,5 +252,5 @@ export function useDpadNavigation({ onBack, onExitDownToWebContent }: UseDpadOpt
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [onBack, onExitDownToWebContent]);
+  }, [onBack, onExitDownToWebContent, onForwardKeyToWebContent]);
 }

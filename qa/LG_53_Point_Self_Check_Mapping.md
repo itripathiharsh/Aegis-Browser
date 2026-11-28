@@ -1,10 +1,10 @@
 # Nivrok Browser — LG 53-Point Seller Lounge Self-Check Mapping
 
-- **Application:** Nivrok Browser (`v1.0.12`)
+- **Application:** Nivrok Browser (`v1.0.13`)
 - **Package ID:** `io.github.itripathiharsh.nivrok` (Service: `io.github.itripathiharsh.nivrok.service`)
 - **Target Test Device:** LG `55UT80506LA` · webOS `11.2.0` · LG Magic Remote
 - **Authoritative QA Source:** LG Seller Lounge Self-check List `Version 5.0` (`Update Date: 2022-09-27 07:11:00.0`, 53 test cases)
-- **Preparation Status:** Post-Live-TV QA & Defect-Fix Regression (`v1.0.12`, verified on `55UT80506LA`)
+- **Preparation Status:** Post-Live-TV QA & Defect-Fix Regression (`v1.0.13`, verified on `55UT80506LA`)
 
 ---
 

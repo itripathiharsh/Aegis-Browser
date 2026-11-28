@@ -1,6 +1,6 @@
-# Nivrok Browser — LG webOS QA Known Risks & Pre-Submission Review Notes (`v1.0.12`)
+# Nivrok Browser — LG webOS QA Known Risks & Pre-Submission Review Notes (`v1.0.13`)
 
-This document tracks technical risks, resolved QA defects, and LG Seller Lounge policy notes for Nivrok `v1.0.12` (`io.github.itripathiharsh.nivrok`).
+This document tracks technical risks, resolved QA defects, and LG Seller Lounge policy notes for Nivrok `v1.0.13` (`io.github.itripathiharsh.nivrok`).
 
 ---
 
@@ -15,6 +15,9 @@ This document tracks technical risks, resolved QA defects, and LG Seller Lounge 
 3. **`DEF-003` — Fullscreen Exit Button Overlapping YouTube Controls (`Fixed & Verified`):**
    - *Root Cause:* `.video-fs-exit-btn` was positioned at `top: 18px; right: 22px;`, directly covering YouTube's top-right `CC` (Subtitles) and `Settings` gear icons.
    - *Fix:* Centered `.video-fs-exit-btn` at `top: 14px; left: 50%; transform: translateX(-50%);` (`x=903..1018` on 1920px viewport), keeping top-left titles and top-right player controls completely clear (`qa/evidence/12-def003-fullscreen-centered.png`).
+4. **`DEF-004` — D-Pad Directional Navigation Inside Websites (`Fixed & Verified`):**
+   - *Root Cause:* `useDpadNavigation.ts` hijacked `ArrowDown` back onto TopBar whenever the cross-origin `http://127.0.0.1` iframe held focus, and `proxyServer.js` only scrolled on `ArrowDown`/`ArrowUp` without spatial focus or visible `[data-nivrok-dpad="true"]` CSS.
+   - *Fix:* Added cross-origin `nivrok:dpad-key` forwarding from `useDpadNavigation.ts` + `App.tsx`, spatial 2D focus navigation and `#FF4D00` focus indicator inside `proxyServer.js` (with `<select>` open-on-Enter, `<input>` escape, TopBar return, and Magic Remote pointer coexistence), and D-Pad support on `.video-fs-exit-btn` and YouTube embed fallback (`qa/evidence/13-dpad-duckduckgo-focus.png`–`16-dpad-youtube-fs.png`).
 
 ---
 

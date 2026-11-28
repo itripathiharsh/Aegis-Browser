@@ -276,7 +276,15 @@ export const App: React.FC = () => {
           data.errorDetail
         );
       } else if (data.type === 'nivrok:focus-topbar') {
-        omniboxInputRef.current?.focus();
+        const firstBtn = barRef.current?.querySelector<HTMLElement>(
+          'button:not([disabled]), .omnibox-input'
+        );
+        if (firstBtn) {
+          firstBtn.focus();
+          firstBtn.setAttribute('data-dpad-focused', 'true');
+        } else {
+          omniboxInputRef.current?.focus();
+        }
       } else if (data.type === 'nivrok:open-url' && data.url) {
         setForceProxyTabs((prev) => ({ ...prev, [activeTab.id]: false }));
         bridge.navigate(activeTab.id, data.url, searchEngine);
@@ -415,6 +423,19 @@ export const App: React.FC = () => {
   useDpadNavigation({
     onBack: handleBackKey,
     onExitDownToWebContent: !isInternalPage ? () => bridge.focusContent() : undefined,
+    onForwardKeyToWebContent:
+      !isInternalPage && state.platform === 'webos'
+        ? (key, keyCode) => {
+            const win = webosIframeRef.current?.contentWindow;
+            if (!win) return false;
+            try {
+              win.postMessage({ type: 'nivrok:dpad-key', key, keyCode }, '*');
+              return true;
+            } catch {
+              return false;
+            }
+          }
+        : undefined,
   });
 
   // Sync History & Downloads so omnibox autocomplete and drawers stay fresh

@@ -1934,7 +1934,8 @@
 }
 
 .video-fs-exit-btn:hover,
-.video-fs-exit-btn:focus-visible {
+.video-fs-exit-btn:focus-visible,
+.video-fs-exit-btn[data-dpad-focused="true"] {
   opacity: 1;
   background: rgba(255, 77, 0, 0.92);
   outline: 2.5px solid #ffffff;
