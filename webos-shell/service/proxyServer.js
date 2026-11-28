@@ -586,7 +586,7 @@ function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl,
   );
 }
 
-function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl, tabId) {
+function extractBotChallengeFallback(targetUrl, statusCode, html) {
   if (!targetUrl || !html) return null;
   let parsed = null;
   try {
@@ -598,18 +598,18 @@ function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl,
   let engineLabel = null;
   if (
     host === 'search.brave.com' &&
-    (statusCode === 429 || /scheduled a captcha|flagged as being suspicious/i.test(html))
+    (statusCode === 429 || /scheduled a captcha|flagged as being suspicious|verify you are human/i.test(html))
   ) {
     engineLabel = 'Brave Search';
   } else if (
     (host === 'www.startpage.com' || host === 'startpage.com') &&
-    /Anubis could not load|Verifying your request/i.test(html)
+    (statusCode === 503 || statusCode === 429 || /Anubis could not load|Verifying your request|Making sure you/i.test(html))
   ) {
     engineLabel = 'Startpage';
   } else if (
     (host === 'www.google.com' || host === 'google.com') &&
     (parsed.pathname.indexOf('/sorry') === 0 ||
-      /Please click here if you are not redirected within a few seconds/i.test(html))
+      /Please click here if you are not redirected within a few seconds|unusual traffic/i.test(html))
   ) {
     engineLabel = 'Google Search';
   }
@@ -631,6 +631,13 @@ function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl,
   const ddgTarget = query
     ? 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query)
     : 'https://html.duckduckgo.com/html/';
+  return { engineLabel, query, ddgTarget };
+}
+
+function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl, tabId) {
+  const info = extractBotChallengeFallback(targetUrl, statusCode, html);
+  if (!info) return null;
+  const { engineLabel, ddgTarget } = info;
   const ddgHref =
     proxyBaseUrl +
     '/_nivrok/go?url=' +
@@ -1905,6 +1912,22 @@ function createFilterProxyServer(options) {
 
             let rewrittenText = text;
             if (isHtml) {
+              const botFallback = isDocNav && !reqOpts.botFallbackAttempted
+                ? extractBotChallengeFallback(targetUrl, status, text)
+                : null;
+              if (botFallback && botFallback.ddgTarget) {
+                fetchUpstream(
+                  req,
+                  res,
+                  botFallback.ddgTarget,
+                  Object.assign({}, reqOpts, {
+                    botFallbackAttempted: true,
+                    referer: '',
+                  }),
+                  Math.max(1, (typeof redirectsLeft === 'number' ? redirectsLeft : 4) - 1)
+                );
+                return;
+              }
               const botRecoveryHtml = isDocNav
                 ? detectSearchBotChallengeHtml(
                     targetUrl,

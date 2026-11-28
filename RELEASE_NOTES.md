@@ -1,7 +1,5 @@
-### What's New in Nivrok v1.0.14
-- **Search, Redirect & Recovery Card Fixes (LG webOS):**
-  - **DuckDuckGo Result `400 Bad Request` Fixed:** `buildNavHref()` and `buildResourceHref()` now decode HTML entities (`&amp;` → `&`) before resolving URLs and unwrap DuckDuckGo `/l/?uddg=...` tracking redirects directly to the destination URL.
-  - **Google `/sorry/index` Query Extraction Fixed:** `detectSearchBotChallengeHtml()` now reads the user's real search query from Google's `continue=` parameter instead of the captcha token `q=`.
-  - **Error & Recovery Card D-Pad Support:** `buildProxyErrorHtml()` now handles `ArrowLeft`, `ArrowRight`, `ArrowUp` (back to TopBar), `ArrowDown`, and `Enter` via `nivrok:dpad-key` and `keydown` with visible `#FF4D00` focus.
-  - **Search History & Recommendations on Focus:** `buildOmniboxSuggestions()` now shows recent search queries, visited history, and bookmarks immediately when focusing the Home or TopBar search box, and `HomeStartPage` keeps the dropdown open during D-Pad navigation.
+### What's New in Nivrok v1.0.15
+- **Seamless Search Results Across All 4 Engines (Google, Brave, Startpage, DuckDuckGo):**
+  - When Brave Search, Startpage, or Google returns an upstream TV/proxy anti-bot challenge (`429`, `503`, `Anubis`, or `/sorry/index`), `proxyServer.js` now **automatically falls back on the server to DuckDuckGo HTML** and returns `200 OK` working search results directly instead of showing a blocking verification error screen.
+  - Preserves all `v1.0.14` fixes: DuckDuckGo `/l/?uddg=` redirect unwrapping + `&amp;` decoding (no `400 Bad Request`), D-Pad support on any error/recovery UI, and immediate search history & recommendations on search bar focus.
 - **Upgrade Compatibility:** Preserves package ID `io.github.itripathiharsh.nivrok` and existing user data.
