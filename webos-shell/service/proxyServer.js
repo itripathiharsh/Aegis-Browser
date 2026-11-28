@@ -1649,26 +1649,34 @@ function createFilterProxyServer(options) {
   let server = null;
   let boundPort = 0;
   const h2Sessions = new Map();
+  const h2UnsupportedOrigins = new Set();
 
   function getH2Session(origin) {
+    const now = Date.now();
     const existing = h2Sessions.get(origin);
-    if (existing && !existing.closed && !existing.destroyed) {
-      return existing;
+    if (existing && existing.client && !existing.client.closed && !existing.client.destroyed) {
+      if (now - existing.lastUsedMs < 25000) {
+        existing.lastUsedMs = now;
+        return existing.client;
+      }
+      h2Sessions.delete(origin);
+      try { existing.client.close(); } catch (e) {}
     }
     if (h2Sessions.size >= 24) {
       const oldestKey = h2Sessions.keys().next().value;
-      const oldSess = h2Sessions.get(oldestKey);
+      const oldEntry = h2Sessions.get(oldestKey);
       h2Sessions.delete(oldestKey);
-      try { if (oldSess && !oldSess.destroyed) oldSess.close(); } catch (e) {}
+      try { if (oldEntry && oldEntry.client && !oldEntry.client.destroyed) oldEntry.client.close(); } catch (e) {}
     }
     const client = http2.connect(origin, { lookup: cachedLookup });
     const drop = function () {
-      if (h2Sessions.get(origin) === client) h2Sessions.delete(origin);
+      const cur = h2Sessions.get(origin);
+      if (cur && cur.client === client) h2Sessions.delete(origin);
     };
     client.on('error', drop);
     client.on('close', drop);
     client.on('goaway', drop);
-    h2Sessions.set(origin, client);
+    h2Sessions.set(origin, { client, lastUsedMs: now });
     return client;
   }
 
@@ -2041,14 +2049,30 @@ function createFilterProxyServer(options) {
       }
     }
 
-    const canUseH2 = isHttps && http2 && (!req.method || req.method === 'GET' || req.method === 'HEAD');
+    const canUseH2 =
+      isHttps &&
+      http2 &&
+      !h2UnsupportedOrigins.has(targetOrigin) &&
+      (!req.method || req.method === 'GET' || req.method === 'HEAD');
     if (!canUseH2) {
       openH1Request();
       return;
     }
 
     let h2FallbackDone = false;
-    function fallbackToH1() {
+    let h2HeaderTimer = null;
+    function clearH2Timer() {
+      if (h2HeaderTimer) {
+        clearTimeout(h2HeaderTimer);
+        h2HeaderTimer = null;
+      }
+    }
+    function fallbackToH1(markUnsupported) {
+      clearH2Timer();
+      if (markUnsupported) {
+        if (h2UnsupportedOrigins.size >= 128) h2UnsupportedOrigins.clear();
+        h2UnsupportedOrigins.add(targetOrigin);
+      }
       if (h2FallbackDone || settled || res.headersSent) return;
       h2FallbackDone = true;
       openH1Request();
@@ -2071,17 +2095,28 @@ function createFilterProxyServer(options) {
       }
       const h2Req = session.request(h2Headers);
       activeReq = h2Req;
-      h2Req.setTimeout(reqOpts.isResource ? 20000 : 25000, function () {
+      h2HeaderTimer = setTimeout(function () {
+        const cur = h2Sessions.get(targetOrigin);
+        if (cur && cur.client === session) h2Sessions.delete(targetOrigin);
         try { h2Req.close(); } catch (e) {}
-        fallbackToH1();
+        fallbackToH1(true);
+      }, 4000);
+      h2Req.setTimeout(reqOpts.isResource ? 15000 : 25000, function () {
+        clearH2Timer();
+        try { h2Req.close(); } catch (e) {}
+        fallbackToH1(false);
       });
       res.on('close', function () {
+        clearH2Timer();
         if (!res.writableEnded) {
           try { h2Req.close(); } catch (e) {}
         }
       });
       h2Req.on('response', function (h2ResHeaders) {
+        clearH2Timer();
         if (h2FallbackDone) return;
+        const cur = h2Sessions.get(targetOrigin);
+        if (cur && cur.client === session) cur.lastUsedMs = Date.now();
         const cleanHeaders = {};
         const rKeys = Object.keys(h2ResHeaders || {});
         for (let rk = 0; rk < rKeys.length; rk += 1) {
@@ -2093,12 +2128,13 @@ function createFilterProxyServer(options) {
         handleUpstreamResponse(h2Req);
       });
       h2Req.on('error', function () {
-        if (h2Sessions.get(targetOrigin) === session) h2Sessions.delete(targetOrigin);
-        fallbackToH1();
+        const cur = h2Sessions.get(targetOrigin);
+        if (cur && cur.client === session) h2Sessions.delete(targetOrigin);
+        fallbackToH1(true);
       });
       h2Req.end();
     } catch (h2Err) {
-      fallbackToH1();
+      fallbackToH1(true);
     }
   }
 
@@ -2434,8 +2470,8 @@ function createFilterProxyServer(options) {
         try {
           serverHttpAgent.destroy();
           serverHttpsAgent.destroy();
-          h2Sessions.forEach(function (sess) {
-            try { if (sess && !sess.destroyed) sess.close(); } catch (e) {}
+          h2Sessions.forEach(function (entry) {
+            try { if (entry && entry.client && !entry.client.destroyed) entry.client.close(); } catch (e) {}
           });
           h2Sessions.clear();
         } catch (err) {}

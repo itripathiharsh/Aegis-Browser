@@ -1,5 +1,4 @@
-### What's New in Nivrok v1.0.16
-- **HTTP/2 Upstream Proxy & Native Search Engine Support:**
-  - Added pooled **HTTP/2 (`node:http2`)** upstream support in `proxyServer.js` (with automatic HTTP/1.1 fallback) so modern websites, Google Search, Brave Search, and Startpage load natively over HTTP/2 instead of failing on HTTP/1.1 TLS/ALPN checks.
-  - Removed automatic DuckDuckGo hijacking so **Google**, **Brave Search**, **Startpage**, and **DuckDuckGo** each render their own real results or native interactive human-verification challenge directly in the viewport.
+### What's New in Nivrok v1.0.17
+- **Fast HTTP/2 Fallback & Stale-Session Eviction (`proxyServer.js`):**
+  - Added a 4-second HTTP/2 response-header timeout (`h2HeaderTimer`), a 25-second idle TTL on pooled `h2Sessions`, and an `h2UnsupportedOrigins` cache so HTTP/1.1-only or stalled hosts fall back immediately to HTTP/1.1 instead of waiting 20–25 seconds per request.
 - **Upgrade Compatibility:** Preserves package ID `io.github.itripathiharsh.nivrok` and existing user data.
