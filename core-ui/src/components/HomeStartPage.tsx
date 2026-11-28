@@ -117,6 +117,7 @@ export const HomeStartPage: React.FC<HomeStartPageProps> = ({
   const [favTitle, setFavTitle] = useState('');
   const [favUrl, setFavUrl] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
 
   const engineName = SEARCH_ENGINES[searchEngine]?.label ?? 'DuckDuckGo';
   const rules = state.filterStats.domainRuleCount + state.filterStats.patternRuleCount;
@@ -170,7 +171,7 @@ export const HomeStartPage: React.FC<HomeStartPageProps> = ({
         )}
 
         <div>
-          <div className="hp-search-wrap">
+          <div className="hp-search-wrap" ref={searchWrapRef}>
             <form className="hp-search" role="search" onSubmit={submitSearch}>
               <button
                 type="button"
@@ -199,7 +200,13 @@ export const HomeStartPage: React.FC<HomeStartPageProps> = ({
                   setFocused(true);
                   setEngineOpen(false);
                 }}
-                onBlur={() => window.setTimeout(() => setFocused(false), 140)}
+                onBlur={() =>
+                  window.setTimeout(() => {
+                    if (!searchWrapRef.current?.contains(document.activeElement)) {
+                      setFocused(false);
+                    }
+                  }, 140)
+                }
                 onChange={(e) => setQuery(e.target.value)}
               />
               {query && (

@@ -9,4 +9,4 @@ export const NIVROK_GITHUB_REPO: string =
 
 export const NIVROK_APP_VERSION: string =
   import.meta.env.VITE_NIVROK_APP_VERSION ??
-  '1.0.13';
+  '1.0.14';

@@ -399,4 +399,30 @@ test('rewriteHtmlDocument injects visible D-Pad focus CSS and spatial navigation
   assert.ok(rewritten.includes('nivrok:focus-topbar'));
   assert.ok(rewritten.includes('nivrok:dpad-key'));
   assert.ok(rewritten.includes('openSelectEl'));
+
+  const ddgRewritten = rewriteHtmlDocument(
+    '<html><body><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fwatch%3Fv%3D1&amp;rut=abc">Result</a></body></html>',
+    {
+      finalUrl: 'https://html.duckduckgo.com/html/?q=test',
+      proxyBaseUrl: 'http://127.0.0.1:45555',
+      tabId: 'tab-1',
+      incognito: false,
+      desktop: true,
+      tvScale: 1,
+      modernCookies: true,
+      blockPopups: true,
+    }
+  );
+  assert.ok(!ddgRewritten.includes('duckduckgo.com%2Fl%2F'), 'DDG /l/ redirect should be unwrapped');
+  assert.ok(ddgRewritten.includes(encodeURIComponent('https://example.org/watch?v=1')));
+
+  const errHtml = detectSearchBotChallengeHtml(
+    'https://www.google.com/sorry/index?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dhdhub&q=EgRnpCaptchaToken',
+    429,
+    '<html><body>Please click here if you are not redirected within a few seconds</body></html>',
+    'http://127.0.0.1:45555',
+    'tab-1'
+  );
+  assert.ok(errHtml && errHtml.includes('nivrok:dpad-key') && errHtml.includes('handleErrDpad'));
+  assert.ok(errHtml.includes('html.duckduckgo.com%2Fhtml%2F%3Fq%3Dhdhub'));
 });

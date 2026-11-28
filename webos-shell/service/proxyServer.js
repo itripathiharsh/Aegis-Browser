@@ -383,9 +383,21 @@ function normalizeDesktopTargetUrl(rawTarget, desktop) {
   }
 }
 
+function decodeHtmlAttrEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&#38;/g, '&')
+    .replace(/&#x26;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+}
+
 function buildNavHref(proxyBaseUrl, rawTarget, baseUrl, tabId, incognito, desktop, tvScale) {
   if (!rawTarget) return rawTarget;
-  const trimmed = rawTarget.trim();
+  const decoded = decodeHtmlAttrEntities(rawTarget);
+  const trimmed = decoded.trim();
   if (
     !trimmed ||
     trimmed.startsWith('#') ||
@@ -394,7 +406,7 @@ function buildNavHref(proxyBaseUrl, rawTarget, baseUrl, tabId, incognito, deskto
     return rawTarget;
   }
   if (trimmed.indexOf(proxyBaseUrl + '/_nivrok/') === 0 || trimmed.indexOf(proxyBaseUrl + '/proxy?') === 0) {
-    return rawTarget;
+    return trimmed;
   }
   let resolved;
   try {
@@ -404,6 +416,21 @@ function buildNavHref(proxyBaseUrl, rawTarget, baseUrl, tabId, incognito, deskto
   }
   if (!resolved.startsWith('http://') && !resolved.startsWith('https://')) {
     return rawTarget;
+  }
+  // Unwrap DuckDuckGo /l/?uddg=... redirect links directly to their clean target URL
+  try {
+    const ddgParsed = new URL(resolved);
+    if (
+      (ddgParsed.hostname === 'duckduckgo.com' || ddgParsed.hostname.endsWith('.duckduckgo.com')) &&
+      (ddgParsed.pathname === '/l/' || ddgParsed.pathname === '/l')
+    ) {
+      const uddg = ddgParsed.searchParams.get('uddg');
+      if (uddg && (uddg.startsWith('http://') || uddg.startsWith('https://'))) {
+        resolved = uddg;
+      }
+    }
+  } catch (e) {
+    // Keep resolved URL
   }
   resolved = normalizeDesktopTargetUrl(resolved, desktop);
   const baseParsed = url.parse(baseUrl);
@@ -422,7 +449,7 @@ function buildNavHref(proxyBaseUrl, rawTarget, baseUrl, tabId, incognito, deskto
 
 function buildResourceHref(proxyBaseUrl, rawTarget, baseUrl, tabId, incognito, desktop, opts) {
   if (!rawTarget) return rawTarget;
-  const trimmed = rawTarget.trim();
+  const trimmed = decodeHtmlAttrEntities(rawTarget).trim();
   if (
     !trimmed ||
     trimmed.startsWith('#') ||
@@ -523,7 +550,7 @@ function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl,
     '.actions{display:flex;gap:12px;flex-wrap:wrap}' +
     'button{min-height:46px;padding:0 22px;border-radius:10px;border:1px solid #323741;background:#1A1D23;color:#F4F6F9;font-size:15px;font-weight:600;cursor:pointer}' +
     'button.primary{background:#FF4D00;border-color:#FF4D00;color:#fff}' +
-    'button:focus-visible{outline:3px solid #FF4D00;outline-offset:2px}' +
+    'button:focus-visible,[data-nivrok-dpad="true"]{outline:3px solid #FF4D00!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(255,77,0,.28)!important}' +
     '</style></head><body><main class="card" role="alert">' +
     '<div class="badge">HTTP ' + escapeHtmlText(statusCode) + '</div>' +
     '<h1>' + escapeHtmlText(title) + '</h1>' +
@@ -537,8 +564,24 @@ function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl,
     '<button type="button" onclick="if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'nivrok:back\'},\'*\');}else{history.back();}">Go Back</button>' +
     '<button type="button" onclick="if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'nivrok:open-url\',url:\'nivrok://home\'},\'*\');}">Home</button>' +
     '</div></main><script>' +
-    'var focusBtn=document.getElementById("primary-action-btn")||document.getElementById("retry-btn");if(focusBtn)focusBtn.focus();' +
-    'window.addEventListener("keydown",function(e){if(e.key==="GoBack"||e.key==="BrowserBack"||e.key==="Escape"||e.keyCode===461){e.preventDefault();if(window.parent&&window.parent!==window)window.parent.postMessage({type:"nivrok:back"},"*");}},true);' +
+    '(function(){' +
+    'var btns=Array.prototype.slice.call(document.querySelectorAll(".actions button"));' +
+    'var activeIdx=0;' +
+    'function setBtn(i){if(!btns.length)return;activeIdx=Math.max(0,Math.min(btns.length-1,i));for(var j=0;j<btns.length;j++){btns[j].removeAttribute("data-nivrok-dpad");}var b=btns[activeIdx];b.setAttribute("data-nivrok-dpad","true");try{b.focus();}catch(e){}}' +
+    'var focusBtn=document.getElementById("primary-action-btn")||document.getElementById("retry-btn");' +
+    'if(focusBtn&&btns.indexOf(focusBtn)>=0){setBtn(btns.indexOf(focusBtn));}else{setBtn(0);}' +
+    'function handleErrDpad(key,keyCode){' +
+      'if(!btns.length)return false;' +
+      'if(key==="ArrowLeft"){setBtn(activeIdx>0?activeIdx-1:0);return true;}' +
+      'if(key==="ArrowRight"){setBtn(activeIdx<btns.length-1?activeIdx+1:btns.length-1);return true;}' +
+      'if(key==="ArrowDown"){setBtn(activeIdx);return true;}' +
+      'if(key==="ArrowUp"){if(window.parent&&window.parent!==window){window.parent.postMessage({type:"nivrok:focus-topbar"},"*");}return true;}' +
+      'if(key==="Enter"||keyCode===13){var b=btns[activeIdx]||document.activeElement;if(b&&b.click)b.click();return true;}' +
+      'return false;' +
+    '}' +
+    'window.addEventListener("message",function(ev){var d=ev&&ev.data;if(!d||typeof d!=="object")return;if(d.type==="nivrok:dpad-key"){handleErrDpad(d.key,d.keyCode);}else if(d.type==="nivrok:focus-content"){setBtn(activeIdx);}});' +
+    'window.addEventListener("keydown",function(e){if(e.key==="GoBack"||e.key==="BrowserBack"||e.key==="Escape"||e.keyCode===461){e.preventDefault();if(window.parent&&window.parent!==window)window.parent.postMessage({type:"nivrok:back"},"*");return;}if(handleErrDpad(e.key,e.keyCode)){e.preventDefault();}},true);' +
+    '})();' +
     '</script></body></html>'
   );
 }
@@ -572,7 +615,19 @@ function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl,
   }
   if (!engineLabel) return null;
 
-  const query = (parsed.searchParams.get('q') || '').trim();
+  let query = (parsed.searchParams.get('q') || '').trim();
+  if (parsed.pathname.indexOf('/sorry') === 0) {
+    const cont = parsed.searchParams.get('continue');
+    if (cont) {
+      try {
+        query = (new URL(cont).searchParams.get('q') || '').trim();
+      } catch (e) {
+        query = '';
+      }
+    } else {
+      query = '';
+    }
+  }
   const ddgTarget = query
     ? 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query)
     : 'https://html.duckduckgo.com/html/';

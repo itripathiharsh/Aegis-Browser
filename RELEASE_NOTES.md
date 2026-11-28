@@ -1,7 +1,7 @@
-### What's New in Nivrok v1.0.13
-- **Full Dual Navigation Support (Magic Remote Pointer + Directional D-Pad):**
-  - **Cross-Origin Web Content D-Pad Forwarding:** `useDpadNavigation` now forwards `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, and `Enter` to active web content (`nivrok:dpad-key`) when no native modal/menu/suggestions sheet is open, while preserving `input[type="range"]` slider adjustments and `TEXTAREA` navigation.
-  - **Spatial Website D-Pad Navigation & Visible Focus Ring:** Bundled webOS proxy injects high-contrast `#FF4D00` `[data-nivrok-dpad="true"]` focus styling and spatial 2D directional navigation across links, buttons, movie/media cards, and interactive elements, with clean `<select>` open-on-Enter handling, single-line `<input>` escape, viewport scroll fallback, and seamless TopBar return at the top edge (`nivrok:focus-topbar`).
-  - **Pointer Mode Coexistence:** Real Magic Remote pointer movement or clicks clear `[data-nivrok-dpad="true"]` so pointer browsing remains uncluttered.
-  - **YouTube Fullscreen & Embed D-Pad Polish:** `.video-fs-exit-btn` supports `[data-dpad-focused="true"]`, and YouTube embed fallback handles `ArrowUp` to TopBar and `Enter` recovery.
-- **Upgrade Compatibility:** Preserves package ID `io.github.itripathiharsh.nivrok` and existing user bookmarks, preferences, and privacy consent state from `v1.0.10` / `v1.0.11` / `v1.0.12`.
+### What's New in Nivrok v1.0.14
+- **Search, Redirect & Recovery Card Fixes (LG webOS):**
+  - **DuckDuckGo Result `400 Bad Request` Fixed:** `buildNavHref()` and `buildResourceHref()` now decode HTML entities (`&amp;` → `&`) before resolving URLs and unwrap DuckDuckGo `/l/?uddg=...` tracking redirects directly to the destination URL.
+  - **Google `/sorry/index` Query Extraction Fixed:** `detectSearchBotChallengeHtml()` now reads the user's real search query from Google's `continue=` parameter instead of the captcha token `q=`.
+  - **Error & Recovery Card D-Pad Support:** `buildProxyErrorHtml()` now handles `ArrowLeft`, `ArrowRight`, `ArrowUp` (back to TopBar), `ArrowDown`, and `Enter` via `nivrok:dpad-key` and `keydown` with visible `#FF4D00` focus.
+  - **Search History & Recommendations on Focus:** `buildOmniboxSuggestions()` now shows recent search queries, visited history, and bookmarks immediately when focusing the Home or TopBar search box, and `HomeStartPage` keeps the dropdown open during D-Pad navigation.
+- **Upgrade Compatibility:** Preserves package ID `io.github.itripathiharsh.nivrok` and existing user data.

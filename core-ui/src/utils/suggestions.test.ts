@@ -70,4 +70,22 @@ describe('omnibox suggestions', () => {
       navigateTarget: 'https://github.com/nivrokforall/Nivrok',
     });
   });
+
+  it('shows recent searches, history, and bookmarks when query is empty', () => {
+    const res = buildOmniboxSuggestions('', history, bookmarks, 6);
+    expect(res.length).toBe(4);
+    expect(res[0]).toMatchObject({
+      kind: 'search',
+      title: 'kotlin coroutines guide',
+      subtitle: 'Recent search',
+    });
+    expect(res[2]).toMatchObject({
+      kind: 'history',
+      subtitle: 'github.com',
+    });
+    expect(res[3]).toMatchObject({
+      kind: 'bookmark',
+      title: 'Kotlin Docs',
+    });
+  });
 });

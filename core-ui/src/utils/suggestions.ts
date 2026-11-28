@@ -42,7 +42,6 @@ export function buildOmniboxSuggestions(
   limit = 6
 ): OmniboxSuggestion[] {
   const q = rawQuery.trim().toLowerCase();
-  if (!q) return [];
 
   const seen = new Set<string>();
   const prefixMatches: OmniboxSuggestion[] = [];
@@ -55,6 +54,60 @@ export function buildOmniboxSuggestions(
     if (starts) prefixMatches.push(item);
     else subMatches.push(item);
   };
+
+  // When the search box is focused with no text yet, show recent search history & site recommendations
+  if (!q) {
+    for (const h of history) {
+      const pastSearch = extractSearchQueryFromUrl(h.url);
+      if (pastSearch) {
+        pushUnique(
+          {
+            id: `sq-${pastSearch.toLowerCase()}`,
+            kind: 'search',
+            title: pastSearch,
+            subtitle: 'Recent search',
+            navigateTarget: pastSearch,
+            fillText: pastSearch,
+          },
+          true
+        );
+      } else {
+        const cleanHost = h.host.replace(/^www\./, '');
+        pushUnique(
+          {
+            id: `hi-${h.url}`,
+            kind: 'history',
+            title: h.title || cleanHost,
+            subtitle: cleanHost,
+            navigateTarget: h.url,
+            fillText: h.url,
+          },
+          false
+        );
+      }
+    }
+    for (const bm of bookmarks) {
+      if (bm.url.startsWith('nivrok://') || bm.url.startsWith('aegis://')) continue;
+      let hostLabel = bm.url;
+      try {
+        hostLabel = new URL(bm.url).hostname.replace(/^www\./, '');
+      } catch {
+        // Keep raw URL
+      }
+      pushUnique(
+        {
+          id: `bm-${bm.id}`,
+          kind: 'bookmark',
+          title: bm.title,
+          subtitle: hostLabel,
+          navigateTarget: bm.url,
+          fillText: bm.url,
+        },
+        false
+      );
+    }
+    return [...prefixMatches, ...subMatches].slice(0, limit);
+  }
 
   // 1. Previous search queries extracted from history SERPs (autotype from past searches)
   for (const h of history) {
