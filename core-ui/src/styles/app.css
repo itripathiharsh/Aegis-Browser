@@ -1917,17 +1917,18 @@
 
 .video-fs-exit-btn {
   position: fixed;
-  top: 18px;
-  right: 22px;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 60;
-  padding: 10px 16px;
+  padding: 9px 18px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(14, 16, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(14, 16, 20, 0.78);
   color: #ffffff;
   font-size: var(--text-xs);
   font-weight: 700;
-  opacity: 0.35;
+  opacity: 0.72;
   transition: opacity var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
   cursor: pointer;
 }

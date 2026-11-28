@@ -502,7 +502,7 @@ function escapeHtmlText(str) {
     .replace(/'/g, '&#39;');
 }
 
-function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl, tabId) {
+function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl, tabId, extraActionHtml) {
   const retryHref =
     proxyBaseUrl +
     '/_nivrok/go?url=' +
@@ -530,13 +530,75 @@ function buildProxyErrorHtml(statusCode, title, detail, targetUrl, proxyBaseUrl,
     '<p class="url">' + escapeHtmlText(targetUrl) + '</p>' +
     '<div class="detail">' + escapeHtmlText(detail) + '</div>' +
     '<div class="actions">' +
-    '<button id="retry-btn" class="primary" type="button" onclick="location.assign(' + JSON.stringify(retryHref) + ')">Try Again</button>' +
+    (extraActionHtml || '') +
+    '<button id="retry-btn"' +
+    (extraActionHtml ? '' : ' class="primary"') +
+    ' type="button" onclick="location.assign(' + JSON.stringify(retryHref) + ')">Try Again</button>' +
     '<button type="button" onclick="if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'nivrok:back\'},\'*\');}else{history.back();}">Go Back</button>' +
     '<button type="button" onclick="if(window.parent&&window.parent!==window){window.parent.postMessage({type:\'nivrok:open-url\',url:\'nivrok://home\'},\'*\');}">Home</button>' +
     '</div></main><script>' +
-    'document.getElementById("retry-btn").focus();' +
+    'var focusBtn=document.getElementById("primary-action-btn")||document.getElementById("retry-btn");if(focusBtn)focusBtn.focus();' +
     'window.addEventListener("keydown",function(e){if(e.key==="GoBack"||e.key==="BrowserBack"||e.key==="Escape"||e.keyCode===461){e.preventDefault();if(window.parent&&window.parent!==window)window.parent.postMessage({type:"nivrok:back"},"*");}},true);' +
     '</script></body></html>'
+  );
+}
+
+function detectSearchBotChallengeHtml(targetUrl, statusCode, html, proxyBaseUrl, tabId) {
+  if (!targetUrl || !html) return null;
+  let parsed = null;
+  try {
+    parsed = new URL(targetUrl);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  let engineLabel = null;
+  if (
+    host === 'search.brave.com' &&
+    (statusCode === 429 || /scheduled a captcha|flagged as being suspicious/i.test(html))
+  ) {
+    engineLabel = 'Brave Search';
+  } else if (
+    (host === 'www.startpage.com' || host === 'startpage.com') &&
+    /Anubis could not load|Verifying your request/i.test(html)
+  ) {
+    engineLabel = 'Startpage';
+  } else if (
+    (host === 'www.google.com' || host === 'google.com') &&
+    (parsed.pathname.indexOf('/sorry') === 0 ||
+      /Please click here if you are not redirected within a few seconds/i.test(html))
+  ) {
+    engineLabel = 'Google Search';
+  }
+  if (!engineLabel) return null;
+
+  const query = (parsed.searchParams.get('q') || '').trim();
+  const ddgTarget = query
+    ? 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query)
+    : 'https://html.duckduckgo.com/html/';
+  const ddgHref =
+    proxyBaseUrl +
+    '/_nivrok/go?url=' +
+    encodeURIComponent(ddgTarget) +
+    (tabId ? '&tabId=' + encodeURIComponent(tabId) : '') +
+    '&desktop=1';
+  const extraAction =
+    '<button id="primary-action-btn" class="primary" type="button" onclick="location.assign(' +
+    JSON.stringify(ddgHref) +
+    ')">Search with DuckDuckGo</button>';
+  const detail =
+    engineLabel +
+    ' returned a TV/proxy anti-bot verification challenge (HTTP ' +
+    statusCode +
+    ') that cannot run inside the TV viewport. Use DuckDuckGo HTML below for instant TV results, or retry.';
+  return buildProxyErrorHtml(
+    statusCode,
+    engineLabel + ' requires verification on TV',
+    detail,
+    targetUrl,
+    proxyBaseUrl,
+    tabId,
+    extraAction
   );
 }
 
@@ -1659,6 +1721,24 @@ function createFilterProxyServer(options) {
 
             let rewrittenText = text;
             if (isHtml) {
+              const botRecoveryHtml = isDocNav
+                ? detectSearchBotChallengeHtml(
+                    targetUrl,
+                    status,
+                    text,
+                    proxyBaseUrl,
+                    reqOpts.tabId
+                  )
+                : null;
+              if (botRecoveryHtml) {
+                const recoveryBuf = Buffer.from(botRecoveryHtml, 'utf8');
+                delete outHeaders['content-encoding'];
+                outHeaders['content-length'] = recoveryBuf.length;
+                outHeaders['cache-control'] = 'no-store';
+                res.writeHead(status >= 400 ? status : 503, outHeaders);
+                res.end(recoveryBuf);
+                return;
+              }
               const cosmeticCss = getCachedCosmeticCss(pageHost);
               rewrittenText = rewriteHtmlDocument(text, {
                 finalUrl: targetUrl,
@@ -2153,6 +2233,7 @@ module.exports = {
   rewriteSetCookieHeader,
   normalizeDesktopTargetUrl,
   buildProxyErrorHtml,
+  detectSearchBotChallengeHtml,
   toBrowserCookieName,
   toUpstreamCookieName,
   encodeOriginToken,

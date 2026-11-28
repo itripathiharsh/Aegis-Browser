@@ -10,6 +10,7 @@ const {
   rewriteSetCookieHeader,
   normalizeDesktopTargetUrl,
   buildProxyErrorHtml,
+  detectSearchBotChallengeHtml,
   toBrowserCookieName,
   toUpstreamCookieName,
   encodeOriginToken,
@@ -346,4 +347,36 @@ test('proxy blocks private RFC1918 LAN targets, protects /stats recentEvents wit
   } finally {
     await proxy.stop();
   }
+});
+
+test('detectSearchBotChallengeHtml replaces blank bot-check search pages with DuckDuckGo fallback card', () => {
+  const braveHtml = detectSearchBotChallengeHtml(
+    'https://search.brave.com/search?q=lg+webos+tv',
+    429,
+    '<html><body>Your request has been flagged as being suspicious and Brave Search decided to schedule a captcha for you.</body></html>',
+    'http://127.0.0.1:45555',
+    'tab-1'
+  );
+  assert.ok(braveHtml && braveHtml.includes('Brave Search requires verification on TV'));
+  assert.ok(braveHtml.includes('Search with DuckDuckGo'));
+  assert.ok(braveHtml.includes('html.duckduckgo.com'));
+  assert.ok(braveHtml.includes('lg%20webos%20tv') || braveHtml.includes('lg+webos+tv'));
+
+  const startpageHtml = detectSearchBotChallengeHtml(
+    'https://www.startpage.com/do/search?q=smart+tv',
+    200,
+    '<html><body>Verifying your request... Anubis could not load its JavaScript.</body></html>',
+    'http://127.0.0.1:45555',
+    'tab-1'
+  );
+  assert.ok(startpageHtml && startpageHtml.includes('Startpage requires verification on TV'));
+
+  const normalHtml = detectSearchBotChallengeHtml(
+    'https://html.duckduckgo.com/html/?q=lg+webos+tv',
+    200,
+    '<html><body><div>Normal results</div></body></html>',
+    'http://127.0.0.1:45555',
+    'tab-1'
+  );
+  assert.equal(normalHtml, null);
 });

@@ -50,7 +50,7 @@ function resolveAresPackageBin() {
 function main() {
   const appinfoPath = path.join(WEBOS_SHELL_DIR, 'appinfo.json');
   const appinfo = JSON.parse(fs.readFileSync(appinfoPath, 'utf8'));
-  const version = String(appinfo.version || '1.0.11').trim();
+  const version = String(appinfo.version || '1.0.12').trim();
 
   console.log(`[nivrok-ipk] Packaging ${appinfo.id} v${version}...`);
 

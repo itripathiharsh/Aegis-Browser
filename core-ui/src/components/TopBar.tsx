@@ -90,6 +90,7 @@ interface TopBarProps {
   onDismissCrashAlert?: () => void;
   hasActiveVideo?: boolean;
   isVideoFullscreen?: boolean;
+  platform?: 'android' | 'webos' | 'web';
   onToggleVideoFullscreen?: () => void;
   onOpenDrawer: (drawer: DrawerKind) => void;
 }
@@ -99,6 +100,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   allTabs,
   totalBlocked,
   downloadsActiveCount = 0,
+  platform = 'web',
   shieldsEnabledForSite,
   isBookmarked,
   searchEngine,
@@ -678,22 +680,24 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             </button>
 
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => {
-                onToggleMenu(false);
-                onOpenDrawer('downloads');
-              }}
-            >
-              <span className="menu-item-left">
-                <DownloadIcon size={17} />
-                <span>Downloads</span>
-              </span>
-              {downloadsActiveCount > 0 && (
-                <span className="menu-badge">{downloadsActiveCount}</span>
-              )}
-            </button>
+            {platform !== 'webos' && (
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  onToggleMenu(false);
+                  onOpenDrawer('downloads');
+                }}
+              >
+                <span className="menu-item-left">
+                  <DownloadIcon size={17} />
+                  <span>Downloads</span>
+                </span>
+                {downloadsActiveCount > 0 && (
+                  <span className="menu-badge">{downloadsActiveCount}</span>
+                )}
+              </button>
+            )}
 
             {!isInternal && (
               <>

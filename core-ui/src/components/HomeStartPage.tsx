@@ -403,10 +403,12 @@ export const HomeStartPage: React.FC<HomeStartPageProps> = ({
             <HistoryIcon size={18} />
             History
           </button>
-          <button type="button" className="hp-tool" onClick={onOpenDownloads}>
-            <DownloadIcon size={18} />
-            Downloads{activeDownloads > 0 ? ` (${activeDownloads})` : ''}
-          </button>
+          {state.platform !== 'webos' && (
+            <button type="button" className="hp-tool" onClick={onOpenDownloads}>
+              <DownloadIcon size={18} />
+              Downloads{activeDownloads > 0 ? ` (${activeDownloads})` : ''}
+            </button>
+          )}
           <button type="button" className="hp-tool" onClick={onOpenSettings}>
             <SettingsIcon size={18} />
             Settings

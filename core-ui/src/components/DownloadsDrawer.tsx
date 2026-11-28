@@ -3,6 +3,7 @@ import type { DownloadRecord } from '../adblock/types';
 import { FolderIcon, TrashIcon } from './BrowserIcons';
 
 interface DownloadsDrawerProps {
+  platform?: 'android' | 'webos' | 'web';
   records: DownloadRecord[];
   onOpenFile: (id: string) => void;
   onOpenSystemDownloads: () => void;
@@ -29,6 +30,7 @@ function formatHost(url: string): string {
 }
 
 export const DownloadsDrawer: React.FC<DownloadsDrawerProps> = ({
+  platform = 'web',
   records,
   onOpenFile,
   onOpenSystemDownloads,
@@ -37,6 +39,7 @@ export const DownloadsDrawer: React.FC<DownloadsDrawerProps> = ({
   onClose,
 }) => {
   const hasFinished = records.some((r) => r.status !== 'downloading');
+  const isWebos = platform === 'webos';
 
   return (
     <div
@@ -58,27 +61,35 @@ export const DownloadsDrawer: React.FC<DownloadsDrawerProps> = ({
           </button>
         </div>
 
-        <div className="dl-toolbar">
-          <button
-            type="button"
-            className="primary-btn dl-folder-btn"
-            onClick={onOpenSystemDownloads}
-          >
-            <FolderIcon size={16} />
-            <span>Open Downloads Folder</span>
-          </button>
-          {hasFinished && (
-            <button type="button" className="secondary-btn" onClick={onClearCompleted}>
-              Clear Finished
-            </button>
-          )}
-        </div>
+        {(!isWebos || hasFinished) && (
+          <div className="dl-toolbar">
+            {!isWebos && (
+              <button
+                type="button"
+                className="primary-btn dl-folder-btn"
+                onClick={onOpenSystemDownloads}
+              >
+                <FolderIcon size={16} />
+                <span>Open Downloads Folder</span>
+              </button>
+            )}
+            {hasFinished && (
+              <button type="button" className="secondary-btn" onClick={onClearCompleted}>
+                Clear Finished
+              </button>
+            )}
+          </div>
+        )}
 
         {records.length === 0 ? (
           <div className="panel-card empty-state-card">
-            <div className="row-title">No downloads yet</div>
+            <div className="row-title">
+              {isWebos ? 'Downloads not supported on LG webOS TV' : 'No downloads yet'}
+            </div>
             <div className="row-meta">
-              Files and web exports you download are saved through Android Download Manager and can be opened right from here.
+              {isWebos
+                ? 'LG webOS TV web apps do not expose a local downloads folder. File downloads are supported in the Android companion build.'
+                : 'Files and web exports you download are saved through Android Download Manager and can be opened right from here.'}
             </div>
           </div>
         ) : (

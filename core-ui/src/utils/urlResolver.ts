@@ -25,6 +25,7 @@ export const SEARCH_ENGINES: Record<
   startpage: {
     label: 'Startpage',
     template: 'https://www.startpage.com/do/search?q=',
+    tvVerifies: true,
   },
   google: {
     label: 'Google',

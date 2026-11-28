@@ -557,6 +557,7 @@ export const App: React.FC = () => {
         hasActiveVideo={hasActiveVideo}
         isVideoFullscreen={isVideoFullscreen}
         onToggleVideoFullscreen={() => setVideoFullscreenMode(!isVideoFullscreen)}
+        platform={state.platform}
         onOpenDrawer={(d) => setActiveDrawer((cur) => (cur === d ? null : d))}
       />
 
@@ -789,6 +790,7 @@ export const App: React.FC = () => {
 
       {activeDrawer === 'downloads' && (
         <DownloadsDrawer
+          platform={state.platform}
           records={downloadRecords}
           onOpenFile={(id) => bridge.openDownloadedFile(id)}
           onOpenSystemDownloads={() => bridge.openSystemDownloads()}
@@ -875,6 +877,7 @@ export const App: React.FC = () => {
 
       {state.pendingContextMenu && (
         <LinkContextMenuSheet
+          platform={state.platform}
           menu={state.pendingContextMenu}
           onOpenNewTab={(url) => bridge.createTab(url)}
           onOpenInGroup={(sourceId, url) => bridge.openInTabGroup(sourceId, url, false)}

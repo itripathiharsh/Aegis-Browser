@@ -10,6 +10,7 @@ import {
 import { PlusIcon } from './Icons';
 
 interface LinkContextMenuSheetProps {
+  platform?: 'android' | 'webos' | 'web';
   menu: PendingContextMenu;
   onOpenNewTab: (url: string) => void;
   onOpenInGroup: (sourceTabId: string, url: string) => void;
@@ -30,6 +31,7 @@ function summarizeTarget(url: string): string {
 }
 
 export const LinkContextMenuSheet: React.FC<LinkContextMenuSheetProps> = ({
+  platform = 'web',
   menu,
   onOpenNewTab,
   onOpenInGroup,
@@ -125,7 +127,7 @@ export const LinkContextMenuSheet: React.FC<LinkContextMenuSheetProps> = ({
             <span>Share link</span>
           </button>
 
-          {menu.imageUrl && (
+          {platform !== 'webos' && menu.imageUrl && (
             <button
               type="button"
               className="sheet-action-btn"
@@ -139,7 +141,7 @@ export const LinkContextMenuSheet: React.FC<LinkContextMenuSheetProps> = ({
             </button>
           )}
 
-          {menu.linkUrl && (
+          {platform !== 'webos' && menu.linkUrl && (
             <button
               type="button"
               className="sheet-action-btn"
