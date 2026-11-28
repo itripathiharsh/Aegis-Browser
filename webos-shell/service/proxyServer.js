@@ -3,6 +3,12 @@
 const dns = require('dns');
 const http = require('http');
 const https = require('https');
+let http2 = null;
+try {
+  http2 = require('http2');
+} catch (err) {
+  http2 = null;
+}
 const url = require('url');
 const zlib = require('zlib');
 const { FilterEngineLite, extractHost, isHostShieldsEnabled } = require('./filterEngineLite');
@@ -1642,6 +1648,29 @@ function createFilterProxyServer(options) {
 
   let server = null;
   let boundPort = 0;
+  const h2Sessions = new Map();
+
+  function getH2Session(origin) {
+    const existing = h2Sessions.get(origin);
+    if (existing && !existing.closed && !existing.destroyed) {
+      return existing;
+    }
+    if (h2Sessions.size >= 24) {
+      const oldestKey = h2Sessions.keys().next().value;
+      const oldSess = h2Sessions.get(oldestKey);
+      h2Sessions.delete(oldestKey);
+      try { if (oldSess && !oldSess.destroyed) oldSess.close(); } catch (e) {}
+    }
+    const client = http2.connect(origin, { lookup: cachedLookup });
+    const drop = function () {
+      if (h2Sessions.get(origin) === client) h2Sessions.delete(origin);
+    };
+    client.on('error', drop);
+    client.on('close', drop);
+    client.on('goaway', drop);
+    h2Sessions.set(origin, client);
+    return client;
+  }
 
   function getBaseUrl() {
     return boundPort ? 'http://127.0.0.1:' + boundPort : null;
@@ -1756,22 +1785,14 @@ function createFilterProxyServer(options) {
 
     const retryLeft = typeof reqOpts.retryLeft === 'number' ? reqOpts.retryLeft : (req.method === 'GET' || req.method === 'HEAD' || !req.method ? 1 : 0);
     let settled = false;
+    let activeReq = null;
 
-    const upstreamReq = transport.request(
-      {
-        hostname: parsed.hostname,
-        port: parsed.port || (isHttps ? 443 : 80),
-        path: parsed.path || '/',
-        method: req.method || 'GET',
-        headers,
-        agent,
-        lookup: cachedLookup,
-        timeout: reqOpts.isResource ? 20000 : 25000,
-      },
-      function (upstreamRes) {
+    function handleUpstreamResponse(upstreamRes) {
         settled = true;
         try {
-          upstreamReq.setTimeout(60000);
+          if (activeReq && typeof activeReq.setTimeout === 'function') {
+            activeReq.setTimeout(60000);
+          }
         } catch (e) {}
         if (!reqOpts.incognito && upstreamRes.headers['set-cookie']) {
           storeUpstreamCookies(targetUrl, upstreamRes.headers['set-cookie']);
@@ -1912,40 +1933,6 @@ function createFilterProxyServer(options) {
 
             let rewrittenText = text;
             if (isHtml) {
-              const botFallback = isDocNav && !reqOpts.botFallbackAttempted
-                ? extractBotChallengeFallback(targetUrl, status, text)
-                : null;
-              if (botFallback && botFallback.ddgTarget) {
-                fetchUpstream(
-                  req,
-                  res,
-                  botFallback.ddgTarget,
-                  Object.assign({}, reqOpts, {
-                    botFallbackAttempted: true,
-                    referer: '',
-                  }),
-                  Math.max(1, (typeof redirectsLeft === 'number' ? redirectsLeft : 4) - 1)
-                );
-                return;
-              }
-              const botRecoveryHtml = isDocNav
-                ? detectSearchBotChallengeHtml(
-                    targetUrl,
-                    status,
-                    text,
-                    proxyBaseUrl,
-                    reqOpts.tabId
-                  )
-                : null;
-              if (botRecoveryHtml) {
-                const recoveryBuf = Buffer.from(botRecoveryHtml, 'utf8');
-                delete outHeaders['content-encoding'];
-                outHeaders['content-length'] = recoveryBuf.length;
-                outHeaders['cache-control'] = 'no-store';
-                res.writeHead(status >= 400 ? status : 503, outHeaders);
-                res.end(recoveryBuf);
-                return;
-              }
               const cosmeticCss = getCachedCosmeticCss(pageHost);
               rewrittenText = rewriteHtmlDocument(text, {
                 finalUrl: targetUrl,
@@ -1992,50 +1979,126 @@ function createFilterProxyServer(options) {
           }
           res.end('Upstream error: ' + err.message);
         });
-      }
-    );
+    }
 
-    upstreamReq.on('timeout', function () {
-      upstreamReq.destroy(new Error('Upstream timeout'));
-    });
+    function openH1Request() {
+      const upstreamReq = transport.request(
+        {
+          hostname: parsed.hostname,
+          port: parsed.port || (isHttps ? 443 : 80),
+          path: parsed.path || '/',
+          method: req.method || 'GET',
+          headers,
+          agent,
+          lookup: cachedLookup,
+          timeout: reqOpts.isResource ? 20000 : 25000,
+        },
+        handleUpstreamResponse
+      );
+      activeReq = upstreamReq;
 
-    res.on('close', function () {
-      if (!res.writableEnded) {
-        try {
-          upstreamReq.destroy();
-        } catch (e) {}
-      }
-    });
+      upstreamReq.on('timeout', function () {
+        upstreamReq.destroy(new Error('Upstream timeout'));
+      });
 
-    upstreamReq.on('error', function (err) {
-      if (res.headersSent || settled) return;
-      const code = (err && err.code) || '';
-      const isTransient = code === 'EAI_AGAIN' || code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'EPIPE' || /timeout/i.test(err.message || '');
-      if (code === 'EAI_AGAIN' || code === 'ETIMEDOUT') {
-        dnsCache.delete((parsed.hostname || '').toLowerCase());
-      }
-      if (isTransient && retryLeft > 0) {
-        setTimeout(function () {
-          if (!res.headersSent) {
-            fetchUpstream(req, res, targetUrl, Object.assign({}, reqOpts, { retryLeft: retryLeft - 1 }), redirectsLeft);
-          }
-        }, 120);
-        return;
-      }
-      const statusCode = /timeout/i.test(err.message || '') ? 504 : 502;
-      if (isDocNav) {
-        const title = statusCode === 504 ? 'Page timed out' : 'Unable to connect to site';
-        sendHtml(res, statusCode, buildProxyErrorHtml(statusCode, title, err.message || 'Network error', targetUrl, getBaseUrl() || '', reqOpts.tabId));
+      res.on('close', function () {
+        if (!res.writableEnded) {
+          try {
+            upstreamReq.destroy();
+          } catch (e) {}
+        }
+      });
+
+      upstreamReq.on('error', function (err) {
+        if (res.headersSent || settled) return;
+        const code = (err && err.code) || '';
+        const isTransient = code === 'EAI_AGAIN' || code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'EPIPE' || /timeout/i.test(err.message || '');
+        if (code === 'EAI_AGAIN' || code === 'ETIMEDOUT') {
+          dnsCache.delete((parsed.hostname || '').toLowerCase());
+        }
+        if (isTransient && retryLeft > 0) {
+          setTimeout(function () {
+            if (!res.headersSent) {
+              fetchUpstream(req, res, targetUrl, Object.assign({}, reqOpts, { retryLeft: retryLeft - 1 }), redirectsLeft);
+            }
+          }, 120);
+          return;
+        }
+        const statusCode = /timeout/i.test(err.message || '') ? 504 : 502;
+        if (isDocNav) {
+          const title = statusCode === 504 ? 'Page timed out' : 'Unable to connect to site';
+          sendHtml(res, statusCode, buildProxyErrorHtml(statusCode, title, err.message || 'Network error', targetUrl, getBaseUrl() || '', reqOpts.tabId));
+        } else {
+          res.writeHead(statusCode, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+          res.end('Network error loading ' + targetUrl + ': ' + err.message);
+        }
+      });
+
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        req.pipe(upstreamReq);
       } else {
-        res.writeHead(statusCode, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-        res.end('Network error loading ' + targetUrl + ': ' + err.message);
+        upstreamReq.end();
       }
-    });
+    }
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      req.pipe(upstreamReq);
-    } else {
-      upstreamReq.end();
+    const canUseH2 = isHttps && http2 && (!req.method || req.method === 'GET' || req.method === 'HEAD');
+    if (!canUseH2) {
+      openH1Request();
+      return;
+    }
+
+    let h2FallbackDone = false;
+    function fallbackToH1() {
+      if (h2FallbackDone || settled || res.headersSent) return;
+      h2FallbackDone = true;
+      openH1Request();
+    }
+
+    try {
+      const session = getH2Session(targetOrigin);
+      const h2Headers = {
+        ':method': req.method || 'GET',
+        ':path': parsed.path || '/',
+      };
+      const hdrKeys = Object.keys(headers);
+      for (let hk = 0; hk < hdrKeys.length; hk += 1) {
+        const rawK = hdrKeys[hk];
+        const lk = rawK.toLowerCase();
+        if (lk === 'connection' || lk === 'keep-alive' || lk === 'host' || lk === 'transfer-encoding' || lk === 'upgrade') {
+          continue;
+        }
+        h2Headers[lk] = headers[rawK];
+      }
+      const h2Req = session.request(h2Headers);
+      activeReq = h2Req;
+      h2Req.setTimeout(reqOpts.isResource ? 20000 : 25000, function () {
+        try { h2Req.close(); } catch (e) {}
+        fallbackToH1();
+      });
+      res.on('close', function () {
+        if (!res.writableEnded) {
+          try { h2Req.close(); } catch (e) {}
+        }
+      });
+      h2Req.on('response', function (h2ResHeaders) {
+        if (h2FallbackDone) return;
+        const cleanHeaders = {};
+        const rKeys = Object.keys(h2ResHeaders || {});
+        for (let rk = 0; rk < rKeys.length; rk += 1) {
+          const k = rKeys[rk];
+          if (k && k[0] !== ':') cleanHeaders[k] = h2ResHeaders[k];
+        }
+        h2Req.statusCode = Number(h2ResHeaders[':status']) || 200;
+        h2Req.headers = cleanHeaders;
+        handleUpstreamResponse(h2Req);
+      });
+      h2Req.on('error', function () {
+        if (h2Sessions.get(targetOrigin) === session) h2Sessions.delete(targetOrigin);
+        fallbackToH1();
+      });
+      h2Req.end();
+    } catch (h2Err) {
+      fallbackToH1();
     }
   }
 
@@ -2371,6 +2434,10 @@ function createFilterProxyServer(options) {
         try {
           serverHttpAgent.destroy();
           serverHttpsAgent.destroy();
+          h2Sessions.forEach(function (sess) {
+            try { if (sess && !sess.destroyed) sess.close(); } catch (e) {}
+          });
+          h2Sessions.clear();
         } catch (err) {}
         if (!server) {
           resolve();

@@ -20,14 +20,14 @@ val nivrokVersionName = providers.gradleProperty("nivrokVersionName")
     .orElse(providers.gradleProperty("aegisVersionName"))
     .orElse(providers.environmentVariable("NIVROK_VERSION_NAME"))
     .orElse(providers.environmentVariable("AEGIS_VERSION_NAME"))
-    .orElse("1.0.15")
+    .orElse("1.0.16")
     .get()
 
 val nivrokVersionCode = providers.gradleProperty("nivrokVersionCode")
     .orElse(providers.gradleProperty("aegisVersionCode"))
     .orElse(providers.environmentVariable("NIVROK_VERSION_CODE"))
     .orElse(providers.environmentVariable("AEGIS_VERSION_CODE"))
-    .map { it.toIntOrNull() ?: 1000015 }
+    .map { it.toIntOrNull() ?: 1000016 }
     .orElse(1000012)
     .get()
 
